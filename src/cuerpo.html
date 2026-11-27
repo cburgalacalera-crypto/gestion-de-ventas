@@ -16,7 +16,7 @@
       <button class="tile t2" data-go="supLogin"><i>📋</i><b>Supervisor</b><span>Enviar por correo las ampliaciones de pago de tu equipo</span></button>
       <button class="tile t3" data-go="admLogin"><i>🏢</i><b>Oficina</b><span>Excel desde WhatsApp, validación de pagos y control de maestros</span></button>
     </div>
-    <p class="note"><b>Demo con datos ficticios.</b> Vendedor: DNI <b>11111111</b> o <b>22222222</b>, clave <b>1234</b>. Supervisor: <b>karen@ejemplo.com</b>, clave <b>1234</b>. Oficina: <b>aprobacion</b> / <b>aprobacion</b> (o <b>lectura</b> / <b>lectura</b>).</p>
+    <p class="note"><b>Cartera y Mano a Mano usan el padrón real en línea.</b> Pagos sigue en demo. Vendedor demo: DNI <b>11111111</b> o <b>22222222</b>, clave <b>1234</b>. Supervisor: <b>karen@ejemplo.com</b>, clave <b>1234</b>. Oficina: <b>aprobacion</b> / <b>aprobacion</b> (o <b>lectura</b> / <b>lectura</b>).</p>
   </div>
 </section>
 
@@ -26,19 +26,20 @@
     <h2>Ingreso del vendedor</h2>
     <label for="dni">DNI <input id="dni" inputmode="numeric" autocomplete="username" maxlength="8" placeholder="8 números"></label>
     <label for="clave">Clave <input id="clave" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" placeholder="Tu clave">
-      <span class="hint">Si no tienes clave, pídesela a tu supervisor.</span></label>
+      <span class="hint">Solo para Gestión de Pagos. Cartera y Mano a Mano entran solo con tu DNI.</span></label>
     <div class="err" id="errLogin"></div>
     <div class="actions"><button class="ghost" data-go="home">Atrás</button><button id="btnLogin" data-primary>Ingresar</button></div>
-    <p class="note">Demo: <a href="#" onclick="demoVend('11111111');return false">11111111</a> (Horizontal, SAP 215) · <a href="#" onclick="demoVend('22222222');return false">22222222</a> (Mercados, SAP 2595) · clave 1234. Cualquier otro DNI con clave 1234 también entra.</p>
+    <p class="note">Vendedores reales: entran con su DNI (padrón de Mano a Mano). Demo: <a href="#" onclick="demoVend('11111111');return false">11111111</a> (Horizontal, SAP 215) · <a href="#" onclick="demoVend('22222222');return false">22222222</a> (Mercados, SAP 2595) · clave 1234.</p>
   </div>
 </section>
 
 <!-- ================= MENÚ VENDEDOR ================= -->
 <section class="view" data-view="vmenu" hidden>
   <div class="welcome"><span class="badge">Vendedor (SAP) <span id="mSap"></span></span><strong id="mName"></strong><p class="muted" id="mInfo"></p></div>
+  <div class="err" id="mAviso"></div>
   <div class="tiles">
     <button class="tile" onclick="abrirCartera()"><i>📍</i><b>Gestión de Cartera</b><span>Coordenadas, asignación, corrección de datos y bajas · por WhatsApp</span></button>
-    <button class="tile t4" data-go="menu"><i>💳</i><b>Gestión de Pagos</b><span>Ampliación de pago y vouchers · tu supervisor la envía por correo</span></button>
+    <button class="tile t4" onclick="abrirPagos()"><i>💳</i><b>Gestión de Pagos</b><span>Ampliación de pago y vouchers · tu supervisor la envía por correo</span></button>
     <button class="tile t3" onclick="abrirMam()"><i>🥚</i><b>Mano a Mano</b><span>Cambio de producto roto o en mal estado · por WhatsApp</span></button>
   </div>
 </section>
@@ -168,6 +169,8 @@ __AMPLIACION__
       <label>Desde<input type="date" id="ocDesde"></label>
       <label>Hasta<input type="date" id="ocHasta"></label>
     </div>
+    <p class="hint" id="ocPad"></p>
+    <div class="payrow" id="ocPwWrap"><input type="password" id="ocPw" placeholder="Contraseña maestra del padrón" autocomplete="off"><button class="sec sm" id="ocUnlock">Abrir padrón</button></div>
     <label class="check"><input type="checkbox" id="ocSoloNuevos" checked> Solo mensajes nuevos (omite lo ya procesado en este equipo)</label>
     <p class="hint" id="ocHist"></p>
     <div class="actions"><button class="ghost" data-go="ofi">Atrás</button><button id="ocProc" disabled>Procesar</button></div>

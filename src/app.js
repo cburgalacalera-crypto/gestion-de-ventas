@@ -29,12 +29,20 @@ const CARTERA_DEMO = [
   ['3030002','RONALD GABRIEL AYALA PUMA','70112233','AV PERU 2300 SMP','',-12.0250,-77.0800,'']
 ].map(a => ({ cod: a[0], nombre: a[1], doc: a[2], dir: a[3], tel: a[4], lat: a[5], lon: a[6], vend: a[7], sede: 'NORTE' }));
 
-const PRODUCTOS = [
-  { cod: 'PRTER-00034', nom: 'HUEVO CAJA X180 (11.8 KG)', und: 180 },
-  { cod: 'PRTER-00012', nom: 'HUEVO PARDO JABA X180', und: 180 },
-  { cod: 'PRTER-00051', nom: 'HUEVO PAQUETE X15', und: 15 },
-  { cod: 'PRTER-00052', nom: 'HUEVO PAQUETE X30', und: 30 },
-  { cod: 'PRTER-00070', nom: 'HUEVO DE CODORNIZ X24', und: 24 }
+const PRODUCTOS = [ // Lista oficial PRODUCTOS_MANO_A_MANO.xlsx (KARDEX · producto · unidades por presentación)
+  { cod: 'SDVEN-00001', nom: 'HUEVO DE CODORNIZ CALERA PX18', und: 18 },
+  { cod: 'PRTER-00222', nom: 'HUEVO DE CORRAL GALLINAS LIBRES PX12', und: 12 },
+  { cod: 'PRTER-00040', nom: 'HUEVO PARDO DOÑA JACINTA PX12', und: 12 },
+  { cod: 'PRTER-00072', nom: 'HUEVO PARDO SUPER JUMBO CALERA PX10', und: 10 },
+  { cod: 'PRTER-00393', nom: 'HUEVO JUMBO CALERA CX180', und: 180 },
+  { cod: 'PRTER-00030', nom: 'HUEVO PARDO CALERA PX8', und: 8 },
+  { cod: 'PRTER-00048', nom: 'HUEVO PARDO PET CALERA PX30', und: 30 },
+  { cod: 'PRTER-00035', nom: 'HUEVO BLANCO CALERA PX15', und: 15 },
+  { cod: 'PRTER-00566', nom: 'HUEVO ROJO PET CALERA X15', und: 15 },
+  { cod: 'PRTER-00043', nom: 'HUEVO BLANCO SELLADO (KG)', und: 180 },
+  { cod: 'PRTER-00570', nom: 'HUEVO ROJO MEDIANO CALERA CX180', und: 180 },
+  { cod: 'PRTER-00227', nom: 'HUEVO PAQUETE X180 (11.8 KG)', und: 180 },
+  { cod: 'PRTER-00034', nom: 'HUEVO CAJA X180 (11.8 KG)', und: 180 }
 ];
 const GRUPO_CAR = 'tu grupo de CARTERA (ej. CARTERA MERCADOS / CARTERA AREQUIPA)';
 const GRUPO_BAJA = 'el grupo BAJAS DE CLIENTES - LA CALERA';
@@ -46,6 +54,15 @@ DEMO_DB.vendedores['22222222'].sap = '2595';
 DEMO_DB.vendedores['33333333'].sap = '3301';
 DEMO_DB.vendedores['44444444'].sap = '4402';
 CARTERA_DEMO.forEach(c => { if (!DEMO_DB.clientes[c.doc]) DEMO_DB.clientes[c.doc] = c.nombre; });
+DEMO_DB.vendedores['11111111'].oficina = 'OFICINA LIMA'; DEMO_DB.vendedores['22222222'].oficina = 'OFICINA LIMA';
+DEMO_DB.vendedores['33333333'].oficina = 'OFICINA NORTE'; DEMO_DB.vendedores['44444444'].oficina = 'OFICINA NORTE';
+// Destinatarios por canal y oficina (en producción van en la hoja CANALES del servicio, nunca en esta página pública)
+DEMO_DB.destinos = {
+  'Horizontal|OFICINA LIMA': { para: ['jefe.ventas@ejemplo.com', 'asistencia@ejemplo.com', 'credito.horizontal@ejemplo.com', 'liquidacion.lima@ejemplo.com', 'liquidador.transporte@ejemplo.com'], cc: [] },
+  'Horizontal|OFICINA NORTE': { para: ['jefe.ventas@ejemplo.com', 'asistencia@ejemplo.com', 'credito.horizontal@ejemplo.com', 'despacho.norte@ejemplo.com', 'liquidacion.norte@ejemplo.com', 'liquidador.transporte@ejemplo.com'], cc: [] },
+  'Mercados|OFICINA LIMA': { para: ['jefe.ventas@ejemplo.com', 'asistencia@ejemplo.com', 'credito.mercados@ejemplo.com', 'liquidacion.lima@ejemplo.com', 'liquidador.transporte@ejemplo.com'], cc: [] },
+  'Mercados|OFICINA NORTE': { para: ['jefe.ventas@ejemplo.com', 'asistencia@ejemplo.com', 'credito.mercados@ejemplo.com', 'despacho.norte@ejemplo.com', 'liquidacion.norte@ejemplo.com', 'liquidador.transporte@ejemplo.com'], cc: [] }
+};
 
 /* ---------- Tema ---------- */
 function temaActual() { const t = document.documentElement.dataset.theme; return t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
@@ -86,7 +103,7 @@ function pintarAtajos(view) {
   let items = [];
   if (S.vendedor && VISTAS_VEND.includes(view)) items = [
     ['📍 Cartera', abrirCartera, view === 'cartera' || (view === 'wmsg' && S.wDe === 'car')],
-    ['💳 Pagos', () => show('menu'), PAGOS_VEND.includes(view)],
+    ['💳 Pagos', abrirPagos, PAGOS_VEND.includes(view)],
     ['🥚 Mano a Mano', abrirMam, view === 'mam' || (view === 'wmsg' && S.wDe === 'mam')]];
   else if (S.adm && ['ofi','ofichat','adm','maestros'].includes(view)) {
     items = [['📍 Cartera', () => abrirOfi('car'), view === 'ofichat' && OC.modo === 'car'],
@@ -110,22 +127,42 @@ $('btnLogin').addEventListener('click', async () => {
   clearErrors();
   const dni = $('dni').value.trim(), clave = $('clave').value.trim();
   if (!/^\d{8}$/.test(dni)) return fail('errLogin', 'Tu DNI tiene 8 números. Revisa que esté completo.');
-  if (!clave) return fail('errLogin', 'Escribe tu clave.');
   const b = $('btnLogin'); busy(b, true, 'Verificando…');
   try {
-    const r = await api('ingresar', { dni, clave });
-    S.dni = dni; S.clave = clave; S.vendedor = r.vendedor; S.conductores = r.conductores || []; S.hist = [];
-    S.cartera = r.cartera || [];
-    $('vName').textContent = r.vendedor.nombre;
-    $('vInfo').textContent = `Supervisor: ${r.vendedor.supervisor} · Canal: ${r.vendedor.canal}`;
-    $('mName').textContent = r.vendedor.nombre; $('mSap').textContent = r.vendedor.sap || '';
-    $('mInfo').textContent = `Supervisor: ${r.vendedor.supervisor} · Canal: ${r.vendedor.canal} · ${S.cartera.length} clientes en tu cartera`;
+    const datos = await PZ.vendedor(dni);
+    S.pagosOk = false; S.hist = [];
+    if (datos) {
+      // Vendedor real: su cartera sale del padrón cifrado (el mismo de Mano a Mano)
+      S.real = true;
+      S.vendedor = { dni, sap: String(datos.sap), nombre: 'SAP ' + datos.sap, supervisor: '', canal: '' };
+      S.cartera = datos.cl.map(c => ({ cod: String(c[0]), nombre: c[1], dir: '', lat: null, lon: null }));
+      if (clave) { try { const r = await api('ingresar', { dni, clave }); pagosListos(dni, clave, r); } catch (e) {} }
+    } else {
+      if (PZ.st.P && !['11111111', '22222222', '33333333', '44444444'].includes(dni)) throw new Error('Tu DNI no está en el padrón. Avisa a tu supervisor.');
+      if (!clave) throw new Error('Escribe tu clave.');
+      const r = await api('ingresar', { dni, clave });
+      S.real = false; S.vendedor = r.vendedor; S.cartera = r.cartera || [];
+      pagosListos(dni, clave, r);
+    }
+    $('mName').textContent = S.vendedor.nombre; $('mSap').textContent = S.vendedor.sap || '';
+    $('mInfo').textContent = (S.vendedor.supervisor ? `Supervisor: ${S.vendedor.supervisor} · Canal: ${S.vendedor.canal} · ` : '') + `${S.cartera.length} clientes en tu cartera` + (S.real ? ' · padrón en línea' : ' · DEMO');
+    $('mAviso').textContent = '';
     $('clave').value = '';
-    fillDrivers();
     show('vmenu');
   } catch (e) { fail('errLogin', e.message); }
   finally { busy(b, false); }
 });
+function pagosListos(dni, clave, r) {
+  S.pagosOk = true; S.dni = dni; S.clave = clave; S.conductores = r.conductores || [];
+  S.vendedor = Object.assign({}, S.vendedor, r.vendedor, { sap: S.vendedor && S.vendedor.sap || r.vendedor.sap });
+  $('vName').textContent = r.vendedor.nombre;
+  $('vInfo').textContent = `Supervisor: ${r.vendedor.supervisor} · Canal: ${r.vendedor.canal}` + (r.vendedor.oficina ? ' · ' + r.vendedor.oficina : '');
+  fillDrivers();
+}
+function abrirPagos() {
+  if (!S.pagosOk) { if (S.view !== 'vmenu') show('vmenu'); $('mAviso').textContent = 'Para Gestión de Pagos sal e ingresa también tu clave. Si no la tienes, pídesela a tu supervisor.'; return; }
+  show('menu');
+}
 
 /* ---------- Buscador de clientes (Cartera y Mano a Mano) ---------- */
 const mascara = n => String(n).split(' ').filter(Boolean).slice(0, 2).map(w => w.slice(0, 3) + '***').join(' ');
@@ -301,8 +338,7 @@ function opcionesProducto(sel, vacio) {
 }
 function opcionesUnidad(sel, cod) {
   const p = PRODUCTOS.find(x => x.cod === cod), prev = sel.value; sel.textContent = '';
-  const ops = [['UNIDADES', 1], ['JABAS X180', 180], ['MEDIA JABA X90', 90]];
-  if (p && p.und !== 180) ops.push(['PAQUETES X' + p.und, p.und]);
+  const ops = !p ? [['UNIDADES', 1]] : p.und === 180 ? [['JABAS X180', 180], ['MEDIA JABA X90', 90], ['UNIDADES', 1]] : [['PAQUETES X' + p.und, p.und], ['UNIDADES', 1]];
   ops.forEach(([t, f]) => { const o = new Option(t, t); o.dataset.f = f; sel.add(o); });
   if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
 }
@@ -359,7 +395,7 @@ function abrirOfi(modo) {
   $('ocChat').value = ''; $('ocProc').disabled = true; $('ocRes').classList.add('hidden');
   $('ocInfo').innerHTML = 'Sin archivos. <a href="#" onclick="ejemploChat();return false">Usar chat de ejemplo</a>';
   $('ocAviso').textContent = ''; $('ocNota').textContent = '';
-  pintarHist();
+  pintarHist(); pintarPadronOfi();
   show('ofichat');
 }
 $('ocChat').addEventListener('change', async e => {
@@ -372,6 +408,20 @@ $('ocChat').addEventListener('change', async e => {
   $('ocProc').disabled = !OC.chats.length;
 });
 $('ocProc').addEventListener('click', procesarChat);
+function pintarPadronOfi() {
+  const P = PZ.st.P, A = PZ.st.admin;
+  $('ocPad').textContent = A ? `Padrón abierto: ${A.cl.length.toLocaleString('es-PE')} clientes · ${A.ven.length} vendedores (actualizado ${P ? P.gen : ''}). Los Excel se cruzan con datos reales.`
+    : P ? `Padrón en línea disponible (${(P.ncl || 0).toLocaleString('es-PE')} clientes, actualizado ${P.gen}). Ábrelo con la contraseña maestra para cruzar con datos reales; si no, se usa el padrón DEMO.`
+    : 'Sin conexión con el padrón en línea: se usa el padrón DEMO.';
+  $('ocPwWrap').hidden = !!A || !P;
+}
+$('ocUnlock').addEventListener('click', async () => {
+  const b = $('ocUnlock'); busy(b, true, 'Abriendo…');
+  const A = await PZ.abrirAdmin($('ocPw').value);
+  busy(b, false); $('ocPw').value = '';
+  if (!A) { $('ocAviso').textContent = 'Contraseña maestra incorrecta.'; return; }
+  $('ocAviso').textContent = ''; pintarPadronOfi();
+});
 function mensajesChat() {
   let msgs = [];
   const vacios = [];
@@ -423,7 +473,8 @@ function procesarChat() {
   const msgs = mensajesChat();
   if (OC.modo === 'car') {
     const { sol, noLeidos } = CORE.solicitudes(msgs);
-    CORE.validar(sol, CARTERA_DEMO, VEND_SAP());
+    const real = !!PZ.st.admin;
+    CORE.validar(sol, real ? PZ.clientesCartera() : CARTERA_DEMO, real ? PZ.vendedoresPadron().map(v => v.sap) : VEND_SAP());
     const H = leerHist();
     sol.forEach(r => { r.cartera = (msgs.find(m => +m.fecha === +r.fecha && m.autor === r.autor) || {}).cartera || nombreCartera(r.archivo); r.previo = (H.cli[idCliente(r)] || []).slice(-1)[0] || null; });
     const piloto = sol.filter(s => !['BAJA','ALTA'].includes(s.tipo)), altas = sol.filter(s => s.tipo === 'ALTA'), baja = sol.filter(s => s.tipo === 'BAJA');
@@ -438,14 +489,18 @@ function procesarChat() {
     };
     $('ocNota').textContent = (OC.omitidos ? `${OC.omitidos.toLocaleString('es-PE')} mensajes ya procesados antes se omitieron. ` : '') + 'Al descargar el consolidado, estos mensajes quedan marcados como procesados en este equipo.';
   } else {
-    const filas = procesarMam(msgs);
+    const SR = procesarMamOriginal();
+    const U = SR.rows.filter(r => !r.dup);
+    const fila = r => ({ '#': r.n, FECHA: r.fecha instanceof Date ? fF(r.fecha) + ' ' + fH(r.fecha) : r.fecha, 'Código cliente': r.cod ?? '', Cliente: r.cliente || r.cliente_chat, Vendedor: r.vendedor || r.vend_chat,
+      'numero de huevos rotos': r.unidades ?? r.cant_chat, KARDEX: r.kardex, Producto: r.producto, SEDE: r.sede ?? '', 'TELEFONO 2': r.tel2 ?? '', 'DIRECCION 2': r.dir2 ?? '', 'ENVIADO POR': r.sup, MÉTODO: r.metodo, REENVÍO: r.dup ? 'SÍ' : '', ALERTAS: [...r.errores, ...r.alertas].join(' · ') });
     OC.R = {
-      tabs: [['mam', 'Cambio mano a mano', filas.map(f => f.principal)], ['det', 'Detalle', filas.map(f => f.detalle)]],
-      kpis: [['Solicitudes', new Set(filas.map(f => f.detalle['#'])).size, 'g'], ['Filas (productos)', filas.length, ''], ['Huevos', filas.reduce((a, f) => a + (f.principal['numero de huevos rotos'] || 0), 0).toLocaleString('es-PE'), ''], ['Con alertas', filas.filter(f => f.principal.ALERTAS).length, 'w'], ['Reenvíos', filas.filter(f => /REENVÍO/.test(f.principal.ALERTAS)).length, 'c']],
-      ver: { mam: ['FECHA','Código cliente','Cliente','Vendedor','numero de huevos rotos','Producto','SEDE','TELEFONO 1','TELEFONO 2','DIRECCION 2','ALERTAS'], det: ['#','FECHA','ENVIADO POR','COD CLIENTE','MOTIVO','FECHA LLEGÓ','VOLUMEN','SAP','ALERTAS'] },
-      excel: [['mam', 'Descargar Excel MANO A MANO', 'CAMBIO_MANO_A_MANO_', null, filas]]
+      sol: [],
+      tabs: [['mam', 'Cambio mano a mano', U.map(fila)], ['det', 'Detalle (con reenvíos)', SR.rows.map(fila)]],
+      kpis: [['Solicitudes', SR.nReqs, 'g'], ['Filas', U.length, ''], ['Huevos', U.reduce((s, r) => s + (r.unidades || 0), 0).toLocaleString('es-PE'), ''], ['Con errores', U.filter(r => r.errores.length).length, 'c'], ['Con alertas', U.filter(r => r.alertas.length).length, 'w'], ['Reenvíos omitidos', SR.rows.length - U.length, '']],
+      ver: { mam: ['FECHA','Código cliente','Cliente','Vendedor','numero de huevos rotos','KARDEX','Producto','SEDE','TELEFONO 2','DIRECCION 2','ALERTAS'], det: ['#','FECHA','ENVIADO POR','Código cliente','KARDEX','numero de huevos rotos','MÉTODO','REENVÍO','ALERTAS'] },
+      excel: [['mamOrig', 'Descargar Excel MANO A MANO', '', '', SR]]
     };
-    $('ocNota').textContent = OC.omitidos ? `${OC.omitidos.toLocaleString('es-PE')} mensajes ya procesados antes se omitieron.` : '';
+    $('ocNota').textContent = (OC.omitidos ? `${OC.omitidos.toLocaleString('es-PE')} mensajes ya procesados antes se omitieron. ` : '') + (PZ.st.admin ? 'Cruce con el padrón real.' : 'Cruce con el padrón DEMO.');
   }
   $('ocKpis').innerHTML = OC.R.kpis.map(([a, b, c]) => `<div class="kpi ${c}"><b>${esc(b)}</b><span>${esc(a)}</span></div>`).join('');
   const bt = $('ocBtns'); bt.textContent = '';
@@ -480,7 +535,7 @@ const titulo = t => String(t || '').toLowerCase().replace(/(^|[\s.'-])\S/g, x =>
 function filasPiloto(L) {
   return L.sort((a, b) => (a.cartera || '').localeCompare(b.cartera || '') || a.fecha - b.fecha).map(r => {
     const tipo = TIPO_PILOTO[r.tipo] || 'Otro', id = idCliente(r);
-    const vend = Object.values(DEMO_DB.vendedores).find(v => v.sap === String(+r.vend));
+    const vend = PZ.st.admin ? PZ.vendedoresPadron().find(v => v.sap === String(+r.vend)) : Object.values(DEMO_DB.vendedores).find(v => v.sap === String(+r.vend));
     const ob = [TXT_TIPO[tipo]];
     if (r.dir) ob.push((r.cambioDir ? 'CAMBIO DE DIRECCIÓN: ' : 'Dirección: ') + r.dir.toUpperCase());
     if (r.ref) ob.push('Referencia: ' + r.ref);
@@ -536,7 +591,23 @@ function filasBaja(L) {
     DOCUMENTO: r.m ? r.m.doc : r.doc, DIRECCIÓN: r.m ? r.m.dir : '', 'VENDEDOR SAP': r.vend, MOTIVO: r.motivo, 'COD QUE SE QUEDA': r.codQueda, OBS: r.obs, FORMATO: r.formato,
     'ATENDIDO (CHAT)': r.atendido, REENVÍO: r.reenvio || '', ALERTAS: r.alertas.join(' · '), 'TEXTO ORIGINAL': r.texto, ARCHIVO: r.archivo }));
 }
-// Mano a Mano: lee el formato del formulario
+// Mano a Mano: lector de la página original (mismas reglas, alertas y Excel)
+function procesarMamOriginal() {
+  let msgs = [];
+  OC.chats.forEach(c => msgs.push(...MAM.parseChat(c.texto, c.nombre)));
+  const vacios = OC.chats.filter(c => !msgs.some(m => m.file === c.nombre)).map(c => c.nombre);
+  $('ocAviso').textContent = vacios.length ? 'Llegó vacío (sin mensajes): ' + vacios.join(', ') + '.' : '';
+  const clave = m => +m.ts + '|' + m.who + '|' + String(m.body).slice(0, 60);
+  OC.claves = msgs.map(clave);
+  if ($('ocSoloNuevos').checked) { const H = leerHist(), antes = msgs.length; msgs = msgs.filter(m => !H.msgs[clave(m)]); OC.omitidos = antes - msgs.length; } else OC.omitidos = 0;
+  const desde = $('ocDesde').value ? new Date($('ocDesde').value + 'T00:00') : null, hasta = $('ocHasta').value ? new Date($('ocHasta').value + 'T23:59:59') : null;
+  const M = PZ.st.admin ? PZ.MP() : MAM.buildMaestro([['COD_DESTINATARIO','NOMBRE','NUM. DOCUMENTO','X','Y','OFICINA','ZONA','RUTA','ESTADO','COD.VENDEDOR','DIRECCION','TELEFONO'], ...CARTERA_DEMO.map(c => [c.cod, c.nombre, c.doc, c.lon, c.lat, 'OFICINA LIMA NORTE', '', '', 'ACTIVO', c.vend, c.dir, c.tel])]);
+  const D = PZ.st.admin ? PZ.DP() : MAM.buildDiario([['SAP','NOMBRES COMPLETOS','JEFE INMEDIATO','ZONA','RUTA','PUESTO'], ...Object.values(DEMO_DB.vendedores).map(v => [v.sap, v.nombre, v.supervisor, '', '', ''])]);
+  const SR = MAM.procesar(msgs, M, D, { aprobadores: ['Ivan Bermejo', 'Mayorista Zoe', 'Allysson Risco'], desde, hasta, minimo: 50, horas: 24 });
+  SR.rows.forEach(r => r.alertas = r.alertas.filter(a => a !== 'APROBACIÓN AMBIGUA'));
+  return SR;
+}
+// (anterior) Mano a Mano: lee el formato del formulario
 function kvMam(t) { const o = {}; t.split('\n').forEach(L => { const m = L.match(/^\s*\*?([A-ZÁÉÍÓÚÑ0-9 ()\/.]+?)\*?\s*:\s*(.*)$/i); if (m) o[CORE.norm(m[1])] = m[2].trim(); }); return o; }
 function procesarMam(msgs) {
   const idx = new Map(CARTERA_DEMO.map(c => [c.cod, c])), visto = new Map(), out = [];
@@ -570,6 +641,7 @@ function procesarMam(msgs) {
   return out;
 }
 async function excelOficina([k, , pref, hoja, lista]) {
+  if (k === 'mamOrig') { excelMamOriginal(lista); marcarProcesado([]); okMsg('ocNota', 'Descargado. Los mensajes de este chat quedaron marcados como procesados en este equipo.'); return; }
   if (k === 'piloto') {
     await excelEstilado(`Carteras_consolidado_${hoyArchivo()}.xlsx`, [{ nombre: 'Solicitudes', cols: COLS_PILOTO, filas: lista[0] }, { nombre: 'Altas (no pegar)', cols: COLS_PILOTO, filas: lista[1] }]);
     marcarProcesado(OC.R.sol.filter(s => s.tipo !== 'BAJA'));
@@ -666,7 +738,7 @@ TELEFONO 2: 987654321
 [11/24/26, 9:11:00 AM] Vendedor Demo Horizontal (215): <imagen omitida>
 [11/24/26, 10:02:00 AM] Vendedor Demo Mercados (2595): *CAMBIO MANO A MANO*
 COD CLIENTE: 2020140
-PRODUCTO 1: PRTER-00051 HUEVO PAQUETE X15
+PRODUCTO 1: PRTER-00035 HUEVO BLANCO CALERA PX15
 CANTIDAD 1: 30 UNIDADES
 PRODUCTO 2: PRTER-00034 HUEVO CAJA X180 (11.8 KG)
 CANTIDAD 2: 90 UNIDADES
@@ -685,7 +757,7 @@ VOLUMEN DE COMPRA: 3 JABAS
 VENDEDOR (SAP): 215
 [11/25/26, 8:30:00 AM] Vendedor Demo Horizontal (215): *CAMBIO MANO A MANO*
 COD CLIENTE: 9999999
-PRODUCTO 1: PRTER-00052 HUEVO PAQUETE X30
+PRODUCTO 1: PRTER-00048 HUEVO PARDO PET CALERA PX30
 CANTIDAD 1: 360 UNIDADES
 MOTIVO: CÁSCARA DÉBIL
 FECHA QUE LLEGÓ: 24/11/2026
@@ -712,7 +784,8 @@ const MAESTROS = [
 function abrirMaestros() {
   if (S.adm && S.adm.rol !== 'APROBACION') { show('ofi'); return; }
   const cont = $('maeLista'); cont.textContent = ''; $('maePrev').classList.add('hidden');
-  MAESTROS.forEach(m => {
+  cont.append(tarjetaPadron());
+  MAESTROS.filter(m => !['vend', 'cli'].includes(m.k)).forEach(m => {
     const d = el('div', 'mae');
     d.innerHTML = `<div><b>${esc(m.nom)}</b><br><span class="hint">${esc(m.fuente)}</span></div><span class="est pill pok">${m.n()} registros · 26/11/2026</span><div class="usa">Lo usa: ${esc(m.usa)}</div>`;
     const inp = el('input'); inp.type = 'file'; inp.accept = '.xlsx,.xls,.csv'; inp.style.gridColumn = '1/-1';
@@ -720,6 +793,32 @@ function abrirMaestros() {
     d.append(inp); cont.append(d);
   });
   show('maestros');
+}
+/* Padrón real (vendedores + clientes): el mismo de Mano a Mano, se cifra en esta PC y se guarda en línea */
+function tarjetaPadron() {
+  const P = PZ.st.P, d = el('div', 'mae');
+  d.style.borderColor = 'var(--acc)';
+  d.innerHTML = `<div><b>Padrón de vendedores y clientes</b><br><span class="hint">Maestros de clientes (uno o varios) + BUSCADOR_RH · hoja DIARIO</span></div>
+    <span class="est pill ${P ? 'pok' : 'perr'}">${P ? (P.ncl || 0).toLocaleString('es-PE') + ' clientes · ' + (P.nv || 0) + ' vendedores · ' + P.gen : 'sin conexión'}</span>
+    <div class="usa">Lo usan Cartera y Mano a Mano (ingreso con DNI y cartera de cada vendedor) y los Excel de oficina. Es el mismo padrón en línea de Cambio Mano a Mano: al guardar aquí, se actualiza en ambos.</div>`;
+  const f = el('div', 'stack'); f.style.gridColumn = '1/-1';
+  f.innerHTML = `<label>Maestros de clientes (Lima, provincias…)<input type="file" id="ppMae" accept=".xlsx,.xls,.csv" multiple></label><p class="hint" id="ppMaeSt"></p>
+    <label>BUSCADOR_RH<input type="file" id="ppRh" accept=".xlsx,.xls"></label><p class="hint" id="ppRhSt"></p>
+    <div class="grid2"><label>Contraseña maestra actual<input type="password" id="ppPw" autocomplete="off"></label><label>Nueva contraseña (opcional)<input type="password" id="ppPw2" autocomplete="off"></label></div>
+    <button id="ppGo" disabled>Actualizar padrón</button><p class="okline" id="ppOk"></p><p class="err" id="ppErr"></p>`;
+  d.append(f);
+  const PD = { mae: null, rh: null }, listo = () => { f.querySelector('#ppGo').disabled = !(PD.mae && PD.rh); };
+  f.querySelector('#ppMae').addEventListener('change', async e => { const st = f.querySelector('#ppMaeSt'); st.textContent = 'Leyendo (puede tardar unos segundos)…'; const r = await PZ.leerMaestros(e.target.files); PD.mae = r.mae; st.textContent = r.txt; st.className = r.ok ? 'pill pok' : 'pill pwarn'; listo(); });
+  f.querySelector('#ppRh').addEventListener('change', async e => { const st = f.querySelector('#ppRhSt'); st.textContent = 'Leyendo…'; try { const r = await PZ.leerRH(e.target.files[0]); PD.rh = r.rh; st.textContent = r.txt; st.className = 'pill pok'; } catch (er) { PD.rh = null; st.textContent = 'Error: ' + er.message; st.className = 'pill perr'; } listo(); });
+  f.querySelector('#ppGo').addEventListener('click', async () => {
+    const ok = f.querySelector('#ppOk'), er = f.querySelector('#ppErr'), b = f.querySelector('#ppGo'); ok.textContent = ''; er.textContent = '';
+    const pw = f.querySelector('#ppPw').value; if (!pw) { er.textContent = 'Escribe la contraseña maestra actual.'; return; }
+    b.disabled = true;
+    try { const r = await PZ.generarYGuardar(PD, pw, f.querySelector('#ppPw2').value.trim(), t => ok.textContent = t); ok.textContent = 'Guardado en línea: ' + r + '. Los vendedores ya ven el padrón nuevo.'; }
+    catch (x) { ok.textContent = ''; er.textContent = 'No se guardó: ' + x.message; }
+    b.disabled = false; f.querySelector('#ppPw').value = ''; f.querySelector('#ppPw2').value = '';
+  });
+  return d;
 }
 async function previsualizar(m, f) {
   const N = s => CORE.norm(String(s || ''));

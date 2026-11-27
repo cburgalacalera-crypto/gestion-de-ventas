@@ -1,6 +1,6 @@
 import re
 src=open('ampliacion_v2.html',encoding='utf8').read()
-core='<script id="core">\n'+open('core.js',encoding='utf8').read()+'</script>'
+core='<script id="core">\n'+open('core.js',encoding='utf8').read()+'</script>\n<script>\n'+open('padron.js',encoding='utf8').read()+'</script>'
 logo=open('logo.txt').read().strip()
 if not logo.startswith('data:'): logo='data:image/png;base64,'+logo
 def one(s,a,b):
@@ -26,11 +26,15 @@ js=re.sub(r'\$\("dni"\)\.addEventListener\("input".*?\n','',js,count=1)
 js=re.sub(r'\$\("btnLogin"\)\.addEventListener\("click", async \(\) => \{.*?\n\}\);\n','',js,count=1,flags=re.S)
 js=re.sub(r'\$\("btnSalir"\)\.addEventListener\("click", \(\) => \{.*?\n\}\);\n','',js,count=1,flags=re.S)
 js=one(js,'show("adm"); loadAdm();','entrarOficina();')
+js=one(js,'const k = Object.keys(S.destinos).find(x => x.toLowerCase() === String(canal).toLowerCase());','const k = Object.keys(S.destinos).find(x => x.toLowerCase() === String(canal).toLowerCase()) || Object.keys(S.destinos).find(x => x.toLowerCase() === String(canal).split("|")[0].toLowerCase());')
+js=one(js,'const d = destinosDe(s.canal);','const d = destinosDe(s.canal + (s.oficina ? "|" + s.oficina : ""));')
+js=one(js,'const karen = { dni: "11111111", vendedor: "Vendedor Demo Horizontal", supervisor: "Karen Teves", canal: "Horizontal" };','const karen = { dni: "11111111", vendedor: "Vendedor Demo Horizontal", supervisor: "Karen Teves", canal: "Horizontal", oficina: "OFICINA LIMA" };')
+js=one(js,'const ivan = { dni: "22222222", vendedor: "Vendedor Demo Mercados", supervisor: "Ivan Gamarra", canal: "Mercados" };','const ivan = { dni: "22222222", vendedor: "Vendedor Demo Mercados", supervisor: "Ivan Gamarra", canal: "Mercados", oficina: "OFICINA LIMA" };')
+js=one(js,'supervisor: v.supervisor, canal: v.canal, doc: d.doc,','supervisor: v.supervisor, canal: v.canal, oficina: v.oficina, doc: d.doc,')
 js=one(js,'$("admSalir").addEventListener("click", () => { S.adm = null; S.admList = []; S.deepId = ""; show("login"); });','$("admSalir").addEventListener("click", () => show("ofi"));')
 js=one(js,'$("supSalir").addEventListener("click", () => { S.sup = null; S.supList = []; S.deepId = ""; show("login"); });','$("supSalir").addEventListener("click", () => salirTodo());')
-js=one(js,'const v = db.vendedores[d.dni]; if (!v || v.clave !== d.clave)','const v = db.vendedores[d.dni] || (/^\\d{8}$/.test(d.dni || "") && d.clave === "1234" ? db.vendedores["11111111"] : null); if (!v || v.clave !== d.clave)')
 js=one(js,'return { vendedor: { dni: v.dni, nombre: v.nombre, supervisor: v.supervisor, canal: v.canal }, conductores: db.conductores };',
- 'return { vendedor: { dni: v.dni, nombre: v.nombre, supervisor: v.supervisor, canal: v.canal, sap: v.sap }, conductores: db.conductores, cartera: CARTERA_DEMO.filter(c => c.vend === v.sap) };')
+ 'return { vendedor: { dni: v.dni, nombre: v.nombre, supervisor: v.supervisor, canal: v.canal, oficina: v.oficina, sap: v.sap }, conductores: db.conductores, cartera: CARTERA_DEMO.filter(c => c.vend === v.sap) };')
 js=re.sub(r'/\* ---------- Inicio: si el enlace.*$','''/* ---------- Inicio (enlace del correo ?id=AMP-...) ---------- */
 function entrarOficina() {
   const aprueba = S.adm.rol === "APROBACION";
