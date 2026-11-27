@@ -1,0 +1,54 @@
+# Gestión de Ventas · La Calera
+
+Portal único para la fuerza de ventas del Canal Tradicional. Reúne tres procesos que antes iban por separado:
+
+| Módulo | Qué hace | Cómo sale |
+|---|---|---|
+| **Gestión de Cartera** | Actualización de coordenadas, asignación a cartera y baja de clientes | Mensaje estándar a WhatsApp (bajas a su propio grupo) |
+| **Gestión de Pagos** | Ampliación de pago y vouchers (6 estados) | El vendedor arma la solicitud y el supervisor la envía por correo desde su Outlook |
+| **Mano a Mano** | Cambio de producto roto o en mal estado | Mensaje estándar a WhatsApp |
+
+Perfiles: **Vendedor** (DNI + clave), **Supervisor** (correo + clave), **Oficina** (usuario + clave; *lectura* o *aprobación*).
+
+> **Estado:** DEMO con datos ficticios. No guarda nada en línea.
+
+## Enlace
+
+https://cburgalacalera-crypto.github.io/gestion-de-ventas/
+
+## Accesos de la demo
+
+| Perfil | Acceso |
+|---|---|
+| Vendedor | DNI `11111111` (Horizontal, SAP 215) o `22222222` (Mercados, SAP 2595), clave `1234`. Cualquier DNI de 8 dígitos con clave `1234` también entra |
+| Supervisor | `karen@ejemplo.com` o `ivan@ejemplo.com`, clave `1234` |
+| Oficina | `aprobacion` / `aprobacion` o `lectura` / `lectura` |
+
+En Oficina › Cartera y Oficina › Mano a Mano hay un botón **"Usar chat de ejemplo"**.
+
+## Estructura
+
+```
+index.html          Página publicada (se genera desde src/, no editar a mano)
+.nojekyll           Para que GitHub Pages sirva los archivos tal cual
+docs/GUIA.md        Funcionamiento, formatos de mensaje y de Excel, reglas y pendientes
+src/
+  cuerpo.html       Pantallas del portal (vendedor, cartera, mano a mano, oficina, maestros)
+  estilo.css        Diseño La Calera (verde, claro/oscuro, firma)
+  core.js           Lector del chat de WhatsApp: mensajes, tipos, coordenadas, cruce con maestro
+  app.js            Navegación, ingreso, formularios, Excel de oficina y control de maestros
+  ampliacion_v2.html Demo de Ampliación de pago v2 (se incrusta su lógica)
+  logo.txt          Logo La Calera en base64
+  build.py          Arma index.html a partir de src/
+```
+
+## Cómo actualizar
+
+1. Editar los archivos de `src/`.
+2. Ejecutar `python build.py` dentro de `src/`. Se reescribe `index.html`.
+3. Subir los cambios a la rama `main`. GitHub Pages publica en uno o dos minutos.
+
+**Nunca subir al repositorio** maestros reales, BUSCADOR_RH, claves ni chats exportados: el repositorio es público.
+
+---
+Desarrollado por: **Carlos Burga Vasquez** · Analista GPS – Canal Tradicional · La Calera
