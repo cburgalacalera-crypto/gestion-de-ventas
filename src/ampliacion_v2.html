@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Solicitud de ampliación de pago</title>
+<style>
+/* Layout: centered single-task wizard, one question per screen, green brand on a calm neutral ground */
+:root {
+  --bg: #F3F6F2; --card: #FFFFFF; --fg: #15241A; --muted: #56685B;
+  --brand: #00913F; --brand-ink: #FFFFFF; --soft: #E6F3EA; --line: #D5E1D8; --err: #B42318;
+  --st1-bg: #FFF4D6; --st1: #8A5A00;
+  --st2-bg: #F1E8FB; --st2: #5B2E91;
+  --st3-bg: #E3EEFB; --st3: #1D4E89;
+  --st4-bg: #DDF3F4; --st4: #0B5F66;
+  --st5-bg: #E6F3EA; --st5: #00702F;
+  --st6-bg: #E4EBE6; --st6: #2F4A38;
+  --st0-bg: #F5E4E2; --st0: #8E2B20;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0A1A12; --card: #122619; --fg: #EAF4EC; --muted: #9DB5A4;
+    --brand: #2BC766; --brand-ink: #06281A; --soft: #173524; --line: #1F3A2B; --err: #FF8A80;
+    --st1-bg: #3A2E0E; --st1: #F5C861;
+    --st2-bg: #2C1F42; --st2: #CDB0F2;
+    --st3-bg: #132B47; --st3: #8DBBF2;
+    --st4-bg: #0F3436; --st4: #7FD8DE;
+    --st5-bg: #173524; --st5: #6EE09A;
+    --st6-bg: #22292A; --st6: #B9C7BE;
+    --st0-bg: #3D1A16; --st0: #F2A79D;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 32px; min-height: 100vh;
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.logo-chip { background: #fff; border-radius: 12px; padding: 8px 12px; display: inline-flex; }
+.logo-chip img { height: 36px; width: auto; display: block; max-width: 100%; }
+.badge { font-size: 12px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.view { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.progress { height: 8px; background: var(--soft); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+.progress > div { height: 100%; background: var(--brand); width: 0; transition: width .35s ease; }
+.step-meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+h1, h2 { font-family: Fraunces, Georgia, "Times New Roman", serif; font-weight: 600; line-height: 1.2; margin: 0; text-wrap: balance; }
+h1 { font-size: 26px; } h2 { font-size: 22px; }
+p { margin: 0; color: var(--muted); }
+label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }
+input, select {
+  font: inherit; font-size: 17px; color: var(--fg); background: var(--bg);
+  border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 16px; width: 100%; min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+input[type=file] { font-size: 15px; padding: 12px; }
+input:focus, select:focus { outline: 3px solid var(--soft); border-color: var(--brand); }
+.hint { font-size: 13px; color: var(--muted); font-weight: 400; }
+.err { font-size: 14px; color: var(--err); font-weight: 500; }
+.err:empty { display: none; }
+.okline { font-size: 14px; color: var(--st5); font-weight: 500; }
+.okline:empty { display: none; }
+.welcome, .client-card, .summary { background: var(--soft); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.welcome strong, .client-card strong { font-size: 18px; overflow-wrap: anywhere; }
+.summary dl, .sendbox dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; }
+.summary dt, .sendbox dt { color: var(--muted); font-size: 14px; }
+.summary dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.actions > * { flex: 1 1 140px; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+button {
+  font: inherit; font-weight: 600; font-size: 16px; border-radius: 14px; padding: 14px 18px; cursor: pointer;
+  border: 1.5px solid var(--brand); background: var(--brand); color: var(--brand-ink);
+}
+button.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+button.link { background: none; border: none; color: var(--muted); padding: 6px; font-weight: 500; font-size: 14px; text-decoration: underline; align-self: center; }
+button.sm { font-size: 14px; padding: 8px 12px; border-radius: 10px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, label.check:focus-within { outline: 3px solid var(--soft); outline-offset: 2px; }
+.check { flex-direction: row; align-items: center; gap: 10px; font-weight: 500; font-size: 15px; }
+.check input { width: 22px; height: 22px; padding: 0; accent-color: var(--brand); flex: none; }
+.notice { font-size: 13px; color: var(--muted); background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 12px 14px; }
+.links { display: flex; justify-content: center; gap: 4px 16px; flex-wrap: wrap; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.chips button { flex: none; font-size: 13px; padding: 7px 12px; border-radius: 999px; background: transparent; color: var(--fg); border-color: var(--line); }
+.chips button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+.list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.item { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; background: var(--bg); }
+.item-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.item-top strong { overflow-wrap: anywhere; min-width: 0; }
+.item-meta { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.item-amt { font-variant-numeric: tabular-nums; font-weight: 600; }
+.item .actions > * { flex: 0 1 auto; }
+.item.hl { border-color: var(--brand); box-shadow: 0 0 0 2px var(--soft); }
+.steps { display: flex; gap: 3px; }
+.steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+.steps i.on { background: var(--brand); }
+.pill { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; flex: none; }
+.st-PENDIENTE { background: var(--st1-bg); color: var(--st1); }
+.st-SOLICITUD_ENVIADA { background: var(--st2-bg); color: var(--st2); }
+.st-VOUCHER_ADJUNTADO { background: var(--st3-bg); color: var(--st3); }
+.st-VOUCHER_ENVIADO { background: var(--st4-bg); color: var(--st4); }
+.st-PAGADO { background: var(--st5-bg); color: var(--st5); }
+.st-CANCELADO { background: var(--st6-bg); color: var(--st6); }
+.st-ANULADO { background: var(--st0-bg); color: var(--st0); }
+.flag { font-size: 12px; color: var(--st1); }
+.empty { text-align: center; padding: 18px 8px; color: var(--muted); font-size: 14px; }
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.kpi { background: var(--bg); border-radius: 14px; padding: 12px; min-width: 0; }
+.kpi b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.kpi span { font-size: 12px; color: var(--muted); }
+.payrow { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.payrow input { flex: 1 1 120px; font-size: 15px; padding: 8px 12px; border-radius: 10px; }
+.sendbox { border: 1px dashed var(--brand); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: var(--card); }
+.sendbox dd { margin: 0; font-size: 13px; overflow-wrap: anywhere; min-width: 0; }
+.preview { max-width: 100%; max-height: 260px; object-fit: contain; border-radius: 12px; border: 1px solid var(--line); align-self: center; }
+.viewer { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+.viewer-box { background: var(--card); border-radius: 18px; padding: 16px; width: min(640px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.viewer-body { overflow: auto; display: flex; flex-direction: column; gap: 12px; align-items: center; min-height: 0; }
+.viewer-body img { max-width: 100%; height: auto; border-radius: 10px; }
+.viewer-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.viewer-head strong { overflow-wrap: anywhere; min-width: 0; }
+a.btnlink { display: inline-block; text-align: center; font-weight: 600; border-radius: 14px; padding: 12px 18px; background: var(--brand); color: var(--brand-ink); text-decoration: none; }
+.foot { text-align: center; font-size: 12px; color: var(--muted); }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .progress > div { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo-chip"><img src="data:image/png;base64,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" alt="La Calera 1970"></div>
+    <span class="badge">Ampliación de pago</span>
+  </header>
+
+  <div class="notice" id="demoNotice" hidden>DEMO: datos de ejemplo, no se guarda nada. Vendedor: DNI 11111111 (Horizontal) o 22222222 (Mercados), clave 1234. Supervisor: karen@ejemplo.com o ivan@ejemplo.com, clave 1234. Administración: usuario lectura o aprobacion, con la misma palabra como clave.</div>
+
+  <main class="card" aria-live="polite">
+    <div id="progressWrap" hidden>
+      <div class="step-meta"><span id="stepLabel"></span><span id="stepName"></span></div>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="progressBar"><div id="bar"></div></div>
+    </div>
+
+    <!-- Ingreso del vendedor -->
+    <section class="view" data-view="login">
+      <h1>Hola, ¿quién eres?</h1>
+      <p>Ingresa tu DNI y tu clave para registrar o revisar tus solicitudes.</p>
+      <label for="dni">DNI del vendedor
+        <input id="dni" inputmode="numeric" autocomplete="username" maxlength="8" placeholder="8 números">
+      </label>
+      <label for="clave">Clave
+        <input id="clave" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" placeholder="Tu clave">
+        <span class="hint">Si no tienes clave, pídesela a tu supervisor.</span>
+      </label>
+      <div class="err" id="errLogin"></div>
+      <div class="actions"><button id="btnLogin" data-primary>Ingresar</button></div>
+      <div class="links"><button class="link" data-go="supLogin">Soy supervisor</button><button class="link" data-go="admLogin">Administración</button></div>
+    </section>
+
+    <!-- Menú del vendedor -->
+    <section class="view" data-view="menu" hidden>
+      <div class="welcome">
+        <span class="badge">Te damos la bienvenida</span>
+        <strong id="vName"></strong>
+        <p id="vInfo"></p>
+      </div>
+      <div class="stack">
+        <button id="btnNueva" data-primary>Nueva solicitud</button>
+        <button class="ghost" id="btnHist">Mis solicitudes y vouchers</button>
+      </div>
+      <button class="link" id="btnSalir">Salir</button>
+    </section>
+
+    <!-- Paso 1: Cliente -->
+    <section class="view" data-view="cliente" hidden>
+      <h2>¿Para qué cliente es?</h2>
+      <p>Escribe el RUC o DNI del cliente y revisa el nombre.</p>
+      <label for="ruc">RUC o DNI del cliente
+        <input id="ruc" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="11 o 8 números">
+      </label>
+      <p class="hint" id="rucBuscando" hidden>Buscando cliente…</p>
+      <div class="client-card" id="clientCard" hidden>
+        <span class="badge">Cliente encontrado</span>
+        <strong id="cName"></strong>
+      </div>
+      <label id="manualWrap" for="manual" hidden>Razón social
+        <input id="manual" autocomplete="off" maxlength="150" placeholder="Nombre o razón social del cliente">
+        <span class="hint">No encontramos este cliente en el maestro. Tu supervisor lo revisará.</span>
+      </label>
+      <div class="err" id="errCliente"></div>
+      <div class="actions"><button class="ghost" data-go="menu">Atrás</button><button id="goCliente" data-primary>Continuar</button></div>
+    </section>
+
+    <!-- Paso 2: Conductor y placa -->
+    <section class="view" data-view="camion" hidden>
+      <h2>¿Qué camión lleva la entrega?</h2>
+      <label for="driver">Conductor asignado
+        <select id="driver"><option value="">Elige un conductor</option></select>
+      </label>
+      <label for="placa">Placa del vehículo
+        <input id="placa" autocomplete="off" maxlength="7" placeholder="ABC-123">
+        <span class="hint">Escribe la placa tal como aparece en el vehículo.</span>
+      </label>
+      <div class="err" id="errCamion"></div>
+      <div class="actions"><button class="ghost" data-go="cliente">Atrás</button><button id="goCamion" data-primary>Continuar</button></div>
+    </section>
+
+    <!-- Paso 3: Monto -->
+    <section class="view" data-view="monto" hidden>
+      <h2>¿Cuánto es el documento?</h2>
+      <p>Ingresa el monto total en soles.</p>
+      <label for="monto">Monto del documento
+        <input id="monto" inputmode="decimal" autocomplete="off" placeholder="0.00">
+      </label>
+      <div class="err" id="errMonto"></div>
+      <div class="actions"><button class="ghost" data-go="camion">Atrás</button><button id="goMonto" data-primary>Revisar</button></div>
+    </section>
+
+    <!-- Paso 4: Confirmación -->
+    <section class="view" data-view="confirmar" hidden>
+      <h2>Revisa antes de enviar</h2>
+      <div class="summary">
+        <dl>
+          <dt>Vendedor</dt><dd id="sVend"></dd>
+          <dt>Supervisor</dt><dd id="sSup"></dd>
+          <dt>Canal</dt><dd id="sCanal"></dd>
+          <dt>Cliente</dt><dd id="sCli"></dd>
+          <dt>Conductor</dt><dd id="sDrv"></dd>
+          <dt>Placa</dt><dd id="sPlaca"></dd>
+          <dt>Monto</dt><dd id="sMonto"></dd>
+        </dl>
+      </div>
+      <label class="check"><input type="checkbox" id="confirm">Confirmo que los datos son correctos.</label>
+      <div class="err" id="errEnviar"></div>
+      <div class="actions"><button class="ghost" data-go="monto">Corregir</button><button id="send" data-primary disabled>Confirmar y registrar</button></div>
+    </section>
+
+    <!-- Registrada -->
+    <section class="view" data-view="ok" hidden>
+      <span class="pill st-PAGADO" style="align-self:flex-start">Solicitud registrada</span>
+      <h2>¡Listo, <span id="okName"></span>!</h2>
+      <p id="okMsg"></p>
+      <div class="summary"><span class="badge">Código de la solicitud</span><strong id="okId" style="font-size:20px"></strong></div>
+      <p class="hint">Cuando tu supervisor la envíe y el cliente pague, entra a "Mis solicitudes y vouchers" y sube el comprobante.</p>
+      <div class="stack">
+        <button id="okHist" data-primary>Ver mis solicitudes</button>
+        <button class="ghost" id="okNueva">Registrar otra solicitud</button>
+      </div>
+    </section>
+
+    <!-- Historial del vendedor -->
+    <section class="view" data-view="hist" hidden>
+      <h2>Mis solicitudes</h2>
+      <div class="chips" id="histChips" role="group" aria-label="Filtrar por estado"></div>
+      <div class="err" id="errHist"></div>
+      <div class="okline" id="okHistMsg"></div>
+      <p class="hint" id="histCargando" hidden>Cargando…</p>
+      <ul class="list" id="histList"></ul>
+      <div class="actions"><button class="ghost" data-go="menu">Volver</button><button class="ghost" id="histRefresh">Actualizar</button></div>
+    </section>
+
+    <!-- Subir voucher -->
+    <section class="view" data-view="voucher" hidden>
+      <h2 id="uTitulo">Subir voucher</h2>
+      <div class="summary">
+        <dl>
+          <dt>Solicitud</dt><dd id="uId"></dd>
+          <dt>Cliente</dt><dd id="uCli"></dd>
+          <dt>Monto</dt><dd id="uMonto"></dd>
+        </dl>
+      </div>
+      <label for="vfile">Archivo del voucher
+        <input id="vfile" type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png">
+        <span class="hint">PDF, JPG o PNG, hasta 5 MB. Puedes tomar una foto con el celular.</span>
+      </label>
+      <img class="preview" id="vprev" alt="Vista previa del voucher" hidden>
+      <p class="hint" id="vinfo"></p>
+      <label class="check"><input type="checkbox" id="vconfirm">El voucher corresponde a esta solicitud.</label>
+      <div class="err" id="errVoucher"></div>
+      <div class="actions"><button class="ghost" data-go="hist">Atrás</button><button id="btnSubir" data-primary disabled>Adjuntar voucher</button></div>
+    </section>
+
+    <!-- Ingreso supervisor -->
+    <section class="view" data-view="supLogin" hidden>
+      <h2>Acceso supervisor</h2>
+      <p>Envía las solicitudes y los vouchers de tu equipo desde tu Outlook.</p>
+      <p class="hint deepNote" hidden></p>
+      <label for="supCorreo">Correo corporativo
+        <input id="supCorreo" type="email" inputmode="email" autocomplete="username" maxlength="80" placeholder="nombre@lacalera.com.pe">
+      </label>
+      <label for="supClave">Clave
+        <input id="supClave" type="password" autocomplete="current-password" maxlength="40">
+      </label>
+      <div class="err" id="errSupLogin"></div>
+      <div class="actions"><button class="ghost" data-go="login">Atrás</button><button id="btnSupLogin" data-primary>Ingresar</button></div>
+    </section>
+
+    <!-- Panel supervisor -->
+    <section class="view" data-view="sup" hidden>
+      <div class="welcome">
+        <span class="badge">Supervisor</span>
+        <strong id="supName"></strong>
+        <p id="supInfo"></p>
+      </div>
+      <div class="kpis" id="supKpis"></div>
+      <div class="chips" id="supChips" role="group" aria-label="Filtrar por estado"></div>
+      <label for="supBuscar">Buscar
+        <input id="supBuscar" autocomplete="off" placeholder="Cliente, vendedor, RUC o código">
+      </label>
+      <div class="err" id="errSup"></div>
+      <div class="okline" id="okSup"></div>
+      <p class="hint" id="supCargando" hidden>Cargando…</p>
+      <ul class="list" id="supList"></ul>
+      <p class="hint" id="supMas"></p>
+      <div class="actions"><button class="ghost" id="supSalir">Salir</button><button class="ghost" id="supRefresh">Actualizar</button></div>
+    </section>
+
+    <!-- Ingreso administración -->
+    <section class="view" data-view="admLogin" hidden>
+      <h2>Administración</h2>
+      <p>Revisa las solicitudes y los vouchers, y valida los pagos.</p>
+      <p class="hint deepNote" hidden></p>
+      <label for="admUsuario">Usuario
+        <input id="admUsuario" autocomplete="username" autocapitalize="none" maxlength="40">
+      </label>
+      <label for="admClave">Clave
+        <input id="admClave" type="password" autocomplete="current-password" maxlength="40">
+      </label>
+      <div class="err" id="errAdmLogin"></div>
+      <div class="actions"><button class="ghost" data-go="login">Atrás</button><button id="btnAdmLogin" data-primary>Ingresar</button></div>
+      <button class="link" data-go="supLogin">Soy supervisor</button>
+    </section>
+
+    <!-- Panel administración -->
+    <section class="view" data-view="adm" hidden>
+      <div class="welcome">
+        <span class="badge" id="admRol"></span>
+        <strong id="admName"></strong>
+        <p id="admInfo"></p>
+      </div>
+      <div class="kpis" id="admKpis"></div>
+      <div class="chips" id="admChips" role="group" aria-label="Filtrar por estado"></div>
+      <label for="admBuscar">Buscar
+        <input id="admBuscar" autocomplete="off" placeholder="Cliente, vendedor, RUC o código">
+      </label>
+      <div class="err" id="errAdm"></div>
+      <div class="okline" id="okAdm"></div>
+      <p class="hint" id="admCargando" hidden>Cargando…</p>
+      <ul class="list" id="admList"></ul>
+      <p class="hint" id="admMas"></p>
+      <div class="actions"><button class="ghost" id="admSalir">Salir</button><button class="ghost" id="admRefresh">Actualizar</button></div>
+    </section>
+  </main>
+  <p class="foot">Desarrollado por: Carlos Burga Vasquez</p>
+</div>
+
+<!-- Visor de voucher -->
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
+  <div class="viewer-box">
+    <div class="viewer-head"><strong id="viewerTitle">Voucher</strong><button class="ghost sm" id="viewerClose">Cerrar</button></div>
+    <div class="viewer-body" id="viewerBody"></div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================
+ *  CONFIGURACIÓN
+ *  API_URL: la URL de la Aplicación web de Apps Script (termina en /exec).
+ *  Si queda vacía, la página funciona en modo de prueba con datos de ejemplo.
+ *  FORM_URL_PUBLICA: dirección que va en los correos para abrir la solicitud.
+ * ========================================================== */
+const API_URL = "";
+const FORM_URL_PUBLICA = "https://ampliacion-pago-lacalera.netlify.app/";
+
+const DEMO = !API_URL;
+const MAX_MB = 5;
+const ESTADOS = ["PENDIENTE", "SOLICITUD ENVIADA", "VOUCHER ADJUNTADO", "VOUCHER ENVIADO", "PAGADO", "CANCELADO"];
+const ANULADO = "ANULADO";
+const ABIERTOS = ["PENDIENTE", "SOLICITUD ENVIADA", "VOUCHER ADJUNTADO", "VOUCHER ENVIADO"];
+const FORM_URL = /^https?:$/.test(location.protocol) && location.hostname !== "localhost" ? location.origin + location.pathname : FORM_URL_PUBLICA;
+const $ = id => document.getElementById(id);
+
+const S = {
+  view: "login", deepId: "",
+  // Vendedor
+  dni: "", clave: "", vendedor: null, conductores: [],
+  token: "", doc: "", lookup: null, cliente: "", manual: false,
+  driver: "", placa: "", monto: "", montoNum: 0,
+  hist: [], histFiltro: "TODOS", sel: null, file: null,
+  // Supervisor
+  sup: null, supList: [], destinos: {}, supFiltro: "ATENDER", supTexto: "",
+  // Administración
+  adm: null, admList: [], admFiltro: "VOUCHER ENVIADO", admTexto: ""
+};
+
+/* ---------- Navegación ---------- */
+const WIZARD = { cliente: [1, "Cliente"], camion: [2, "Conductor y placa"], monto: [3, "Monto"], confirmar: [4, "Confirmación"] };
+function show(view) {
+  S.view = view;
+  document.querySelectorAll(".view").forEach(s => s.hidden = s.dataset.view !== view);
+  const w = WIZARD[view];
+  $("progressWrap").hidden = !w;
+  if (w) {
+    $("stepLabel").textContent = `Paso ${w[0]} de 4`;
+    $("stepName").textContent = w[1];
+    const pct = (w[0] - 1) / 4 * 100;
+    $("bar").style.width = pct + "%";
+    $("progressBar").setAttribute("aria-valuenow", String(Math.round(pct)));
+  }
+  clearErrors();
+  const first = document.querySelector(`.view[data-view="${view}"] input:not([type=checkbox]):not([type=file]), .view[data-view="${view}"] select`);
+  if (first && window.matchMedia("(pointer:fine)").matches) first.focus({ preventScroll: true });
+  window.scrollTo({ top: 0 });
+}
+function clearErrors() { document.querySelectorAll(".err, .okline").forEach(e => e.textContent = ""); }
+function fail(id, msg) { $(id).textContent = msg; return false; }
+function okMsg(id, msg) { $(id).textContent = msg; }
+function busy(btn, on, txt) {
+  if (on) { btn.dataset.txt = btn.textContent; btn.textContent = txt || "Un momento…"; btn.disabled = true; }
+  else { btn.textContent = btn.dataset.txt || btn.textContent; btn.disabled = false; }
+}
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
+  const to = b.dataset.go;
+  if (to === "hist") loadHist();
+  show(to);
+}));
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("viewer").hidden) { closeViewer(); return; }
+  if (e.key === "Enter" && e.target.tagName === "INPUT" && !["checkbox", "file"].includes(e.target.type) && e.target.closest(".view") && !e.target.closest(".item")) {
+    const btn = document.querySelector(`.view[data-view="${S.view}"] [data-primary]`);
+    if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
+  }
+});
+
+/* ---------- Formatos ---------- */
+const soles = n => "S/ " + Number(n || 0).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pillClass = est => "pill st-" + String(est).replace(/ /g, "_");
+const estadoTxt = est => est ? est.charAt(0) + est.slice(1).toLowerCase() : "";
+const pasoDe = est => ESTADOS.indexOf(est) + 1;
+function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function btn(txt, cls, fn) { const b = el("button", cls, txt); b.type = "button"; b.addEventListener("click", fn); return b; }
+function nuevoToken() {
+  try { return crypto.randomUUID(); } catch (_) { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+}
+function hoyISO() { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
+
+/* ---------- Comunicación con el servicio ---------- */
+async function api(accion, datos = {}) {
+  if (DEMO) return demoApi(accion, datos);
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 90000);
+  try {
+    const r = await fetch(API_URL, {
+      method: "POST", redirect: "follow", signal: ctrl.signal,
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(Object.assign({ accion }, datos))
+    });
+    let j;
+    try { j = await r.json(); } catch (_) { throw new Error("El servidor respondió algo inesperado. Intenta de nuevo en un momento."); }
+    if (!j.ok) throw new Error(j.error || "No se pudo completar la operación.");
+    return j;
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error("La conexión tardó demasiado. Revisa tu internet e intenta de nuevo.");
+    if (e instanceof TypeError) throw new Error("Sin conexión con el servidor. Revisa tu internet e intenta de nuevo.");
+    throw e;
+  } finally { clearTimeout(t); }
+}
+const auth = () => ({ dni: S.dni, clave: S.clave });
+const authSup = () => ({ correo: S.sup.correo, claveSup: S.sup.clave });
+const authAdm = () => ({ usuario: S.adm.usuario, claveAdm: S.adm.clave });
+
+/* ---------- Partes comunes de las listas ---------- */
+function chips(contId, filtros, actual, onPick, lista) {
+  const cont = $(contId); cont.textContent = "";
+  filtros.forEach(f => {
+    const n = lista.filter(f.test).length;
+    if (f.ocultarSiCero && !n) return;
+    const b = el("button", null, `${f.label} (${n})`); b.type = "button";
+    b.setAttribute("aria-pressed", String(f.key === actual));
+    b.addEventListener("click", () => onPick(f.key));
+    cont.append(b);
+  });
+}
+function filtrosEstado(extra) {
+  return (extra || []).concat(
+    [{ key: "TODOS", label: "Todos", test: () => true }],
+    ESTADOS.map(e => ({ key: e, label: estadoTxt(e), test: s => s.estado === e })),
+    [{ key: ANULADO, label: "Anulado", test: s => s.estado === ANULADO, ocultarSiCero: true }]
+  );
+}
+function kpis(contId, datos) {
+  const k = $(contId); k.textContent = "";
+  datos.forEach(([v, t]) => { const d = el("div", "kpi"); d.append(el("b", null, String(v)), el("span", null, t)); k.append(d); });
+}
+function itemBase(s, conVendedor) {
+  const li = el("li", "item");
+  if (S.deepId && s.id === S.deepId) li.classList.add("hl");
+  const top = el("div", "item-top");
+  top.append(el("strong", null, s.cliente), el("span", pillClass(s.estado), estadoTxt(s.estado)));
+  const steps = el("div", "steps"); steps.setAttribute("aria-label", `Paso ${pasoDe(s.estado)} de 6`);
+  for (let i = 1; i <= 6; i++) steps.append(el("i", i <= pasoDe(s.estado) ? "on" : ""));
+  const meta = el("div", "item-meta");
+  meta.append(el("span", "item-amt", soles(s.monto)), el("span", null, s.id), el("span", null, s.fecha + (s.hora ? " " + s.hora : "")));
+  li.append(top, steps, meta);
+  if (conVendedor) {
+    const m2 = el("div", "item-meta");
+    m2.append(el("span", null, s.vendedor), el("span", null, s.canal), el("span", null, s.conductor + " · " + s.placa), el("span", null, "RUC/DNI " + s.doc));
+    li.append(m2);
+  }
+  const fechas = [];
+  if (s.fechaEnvioSol) fechas.push("Enviada " + s.fechaEnvioSol);
+  if (s.fechaAdjunto) fechas.push("Voucher " + s.fechaAdjunto);
+  if (s.fechaEnvioVoucher) fechas.push("Voucher enviado " + s.fechaEnvioVoucher);
+  if (s.importe != null && s.fechaPago) fechas.push(`Pagado ${soles(s.importe)} el ${s.fechaPago}`);
+  if (s.fechaCierre) fechas.push("Cerrada " + s.fechaCierre);
+  if (fechas.length) { const m3 = el("div", "item-meta"); fechas.forEach(f => m3.append(el("span", null, f))); li.append(m3); }
+  if (conVendedor && s.validado === "No") li.append(el("span", "flag", "Cliente no está en el maestro: revisar RUC/DNI " + s.doc));
+  return li;
+}
+function aplicarDeep(inputId, setTexto) {
+  if (!S.deepId) return;
+  setTexto(S.deepId.toLowerCase());
+  $(inputId).value = S.deepId;
+}
+
+/* ==========================================================
+ *  VENDEDOR
+ * ========================================================== */
+$("dni").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, ""); });
+$("btnLogin").addEventListener("click", async () => {
+  clearErrors();
+  const dni = $("dni").value.trim(), clave = $("clave").value.trim();
+  if (!/^\d{8}$/.test(dni)) return fail("errLogin", "Tu DNI tiene 8 números. Revisa que esté completo.");
+  if (!clave) return fail("errLogin", "Escribe tu clave.");
+  const b = $("btnLogin"); busy(b, true, "Verificando…");
+  try {
+    const r = await api("ingresar", { dni, clave });
+    S.dni = dni; S.clave = clave; S.vendedor = r.vendedor; S.conductores = r.conductores || [];
+    $("vName").textContent = r.vendedor.nombre;
+    $("vInfo").textContent = `Supervisor: ${r.vendedor.supervisor} · Canal: ${r.vendedor.canal}`;
+    $("clave").value = "";
+    fillDrivers();
+    show("menu");
+  } catch (e) { fail("errLogin", e.message); }
+  finally { busy(b, false); }
+});
+$("btnSalir").addEventListener("click", () => {
+  Object.assign(S, { dni: "", clave: "", vendedor: null, conductores: [], hist: [] });
+  $("dni").value = ""; $("clave").value = "";
+  show("login");
+});
+
+function fillDrivers() {
+  const sel = $("driver");
+  while (sel.options.length > 1) sel.remove(1);
+  S.conductores.forEach(c => sel.add(new Option(c.nombre, c.nombre)));
+}
+$("driver").addEventListener("change", e => {
+  const c = S.conductores.find(x => x.nombre === e.target.value);
+  if (c && c.placa && !$("placa").value.trim()) $("placa").value = c.placa;
+});
+
+/* ---------- Nueva solicitud ---------- */
+function resetSolicitud() {
+  ["ruc", "manual", "placa", "monto"].forEach(i => $(i).value = "");
+  $("driver").value = "";
+  $("clientCard").hidden = true; $("manualWrap").hidden = true; $("rucBuscando").hidden = true;
+  $("confirm").checked = false; $("send").disabled = true;
+  Object.assign(S, { token: nuevoToken(), doc: "", lookup: null, cliente: "", manual: false, driver: "", placa: "", monto: "", montoNum: 0 });
+}
+$("btnNueva").addEventListener("click", () => { resetSolicitud(); show("cliente"); });
+$("okNueva").addEventListener("click", () => { resetSolicitud(); show("cliente"); });
+
+let rucTimer = null;
+$("ruc").addEventListener("input", e => {
+  e.target.value = e.target.value.replace(/\D/g, "");
+  const val = e.target.value;
+  $("clientCard").hidden = true; $("manualWrap").hidden = true;
+  clearTimeout(rucTimer);
+  if (val.length === 8 || val.length === 11) rucTimer = setTimeout(() => lookupCliente(val).catch(() => {}), 350);
+  else $("rucBuscando").hidden = true;
+});
+async function lookupCliente(doc) {
+  if (S.lookup && S.lookup.doc === doc) { renderLookup(); return S.lookup; }
+  $("rucBuscando").hidden = false;
+  try {
+    const r = await api("cliente", Object.assign(auth(), { doc }));
+    S.lookup = { doc, encontrado: r.encontrado, razon: r.razon };
+    if ($("ruc").value === doc) renderLookup();
+    return S.lookup;
+  } finally { $("rucBuscando").hidden = true; }
+}
+function renderLookup() {
+  const L = S.lookup;
+  if (!L || $("ruc").value !== L.doc) return;
+  $("clientCard").hidden = !L.encontrado;
+  $("manualWrap").hidden = L.encontrado;
+  if (L.encontrado) $("cName").textContent = L.razon;
+}
+$("goCliente").addEventListener("click", async () => {
+  clearErrors();
+  const doc = $("ruc").value.trim();
+  if (!/^(\d{8}|\d{11})$/.test(doc)) return fail("errCliente", "El RUC tiene 11 números y el DNI, 8. Revisa el número.");
+  const b = $("goCliente"); busy(b, true, "Buscando…");
+  try {
+    const L = await lookupCliente(doc);
+    if (L.encontrado) { S.cliente = L.razon; S.manual = false; }
+    else {
+      $("manualWrap").hidden = false;
+      const manual = $("manual").value.trim();
+      if (manual.length < 3) { busy(b, false); $("manual").focus(); return fail("errCliente", "Escribe la razón social del cliente para continuar."); }
+      S.cliente = manual; S.manual = true;
+    }
+    S.doc = doc;
+    busy(b, false);
+    show("camion");
+  } catch (e) { busy(b, false); fail("errCliente", e.message); }
+});
+
+$("goCamion").addEventListener("click", () => {
+  clearErrors();
+  const d = $("driver").value;
+  const p = $("placa").value.trim().toUpperCase().replace(/\s+/g, "");
+  if (!d) return fail("errCamion", "Elige el conductor asignado.");
+  if (!/^[A-Z0-9]{3}-?[0-9]{3}$/.test(p)) return fail("errCamion", "La placa tiene el formato ABC-123. Revisa que esté completa.");
+  S.driver = d;
+  S.placa = p.includes("-") ? p : p.slice(0, 3) + "-" + p.slice(3);
+  $("placa").value = S.placa;
+  show("monto");
+});
+
+$("goMonto").addEventListener("click", () => {
+  clearErrors();
+  const raw = $("monto").value.trim().replace(",", ".");
+  const n = Number(raw);
+  if (!raw || !/^\d+(\.\d{1,2})?$/.test(raw) || n <= 0) return fail("errMonto", "Ingresa un monto válido mayor a cero, por ejemplo 245.40.");
+  S.monto = raw; S.montoNum = n;
+  $("sVend").textContent = S.vendedor.nombre;
+  $("sSup").textContent = S.vendedor.supervisor;
+  $("sCanal").textContent = S.vendedor.canal;
+  $("sCli").textContent = S.cliente + (S.manual ? " (por revisar)" : "");
+  $("sDrv").textContent = S.driver;
+  $("sPlaca").textContent = S.placa;
+  $("sMonto").textContent = soles(n);
+  $("confirm").checked = false; $("send").disabled = true;
+  show("confirmar");
+});
+
+$("confirm").addEventListener("change", e => { $("send").disabled = !e.target.checked; });
+$("send").addEventListener("click", async () => {
+  clearErrors();
+  const b = $("send"); busy(b, true, "Registrando…");
+  try {
+    const r = await api("registrar", Object.assign(auth(), {
+      token: S.token, doc: S.doc, razonManual: S.manual ? S.cliente : "",
+      conductor: S.driver, placa: S.placa, monto: S.monto
+    }));
+    $("okName").textContent = S.vendedor.nombre.split(" ")[0];
+    $("okId").textContent = r.id;
+    $("okMsg").textContent = `Tu solicitud de ${S.cliente} quedó registrada como PENDIENTE. Tu supervisor, ${S.vendedor.supervisor}, la enviará por correo.`;
+    S.hist = [];
+    busy(b, false); b.disabled = true;
+    show("ok");
+  } catch (e) { busy(b, false); fail("errEnviar", e.message); }
+});
+
+/* ---------- Historial del vendedor ---------- */
+$("btnHist").addEventListener("click", () => { loadHist(); show("hist"); });
+$("okHist").addEventListener("click", () => { loadHist(true); show("hist"); });
+$("histRefresh").addEventListener("click", () => loadHist(true));
+
+async function loadHist(force) {
+  if (S.hist.length && !force) { renderHist(); return; }
+  $("histCargando").hidden = false; $("histList").textContent = "";
+  try {
+    const r = await api("historial", auth());
+    S.hist = r.solicitudes || [];
+    renderHist();
+  } catch (e) { fail("errHist", e.message); }
+  finally { $("histCargando").hidden = true; }
+}
+function renderHist() {
+  const filtros = filtrosEstado();
+  chips("histChips", filtros, S.histFiltro, f => { S.histFiltro = f; renderHist(); }, S.hist);
+  const f = filtros.find(x => x.key === S.histFiltro) || filtros[0];
+  const ul = $("histList"); ul.textContent = "";
+  const lista = S.hist.filter(f.test);
+  if (!lista.length) { ul.append(el("li", "empty", S.hist.length ? "No hay solicitudes con este estado." : "Todavía no registras solicitudes.")); return; }
+  lista.forEach(s => {
+    const li = itemBase(s, false);
+    if (s.estado === "PENDIENTE") li.append(el("span", "hint", "Esperando que tu supervisor envíe la solicitud por correo."));
+    const act = el("div", "actions");
+    if (s.estado === "SOLICITUD ENVIADA") act.append(btn("Subir voucher", "sm", () => openUpload(s)));
+    if (s.estado === "VOUCHER ADJUNTADO") act.append(btn("Cambiar voucher", "ghost sm", () => openUpload(s)));
+    if (s.tieneVoucher) { const b = btn("Ver voucher", "ghost sm", () => verVoucher(s.id, b, "ven")); act.append(b); }
+    if (act.children.length) li.append(act);
+    ul.append(li);
+  });
+}
+
+/* ---------- Subir voucher ---------- */
+function openUpload(s) {
+  S.sel = s; S.file = null;
+  $("uTitulo").textContent = s.tieneVoucher ? "Cambiar voucher" : "Subir voucher";
+  $("uId").textContent = s.id; $("uCli").textContent = s.cliente; $("uMonto").textContent = soles(s.monto);
+  $("vfile").value = ""; $("vprev").hidden = true; $("vprev").removeAttribute("src"); $("vinfo").textContent = "";
+  $("vconfirm").checked = false; $("btnSubir").disabled = true;
+  show("voucher");
+}
+function updSubir() { $("btnSubir").disabled = !(S.file && $("vconfirm").checked); }
+$("vconfirm").addEventListener("change", updSubir);
+$("vfile").addEventListener("change", async e => {
+  clearErrors(); S.file = null; $("vprev").hidden = true; $("vinfo").textContent = ""; updSubir();
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const tipo = f.type || (/\.pdf$/i.test(f.name) ? "application/pdf" : /\.png$/i.test(f.name) ? "image/png" : /\.jpe?g$/i.test(f.name) ? "image/jpeg" : "");
+  if (!["application/pdf", "image/jpeg", "image/png"].includes(tipo)) return fail("errVoucher", "El voucher debe ser PDF, JPG o PNG.");
+  $("vinfo").textContent = "Preparando archivo…";
+  try {
+    let blob = f, tipoFinal = tipo;
+    if (tipo !== "application/pdf" && f.size > 1.5 * 1024 * 1024) {
+      const c = await comprimir(f);
+      if (c && c.size < f.size) { blob = c; tipoFinal = "image/jpeg"; }
+    }
+    if (blob.size > MAX_MB * 1024 * 1024) { $("vinfo").textContent = ""; return fail("errVoucher", `El archivo pesa ${(blob.size / 1048576).toFixed(1)} MB. El máximo es ${MAX_MB} MB.`); }
+    const dataUrl = await leerDataUrl(blob);
+    S.file = { tipo: tipoFinal, base64: dataUrl.split(",")[1], nombre: f.name, size: blob.size };
+    if (tipoFinal !== "application/pdf") { $("vprev").src = dataUrl; $("vprev").hidden = false; }
+    $("vinfo").textContent = `${f.name} · ${(blob.size / 1024 / 1024).toFixed(2)} MB`;
+    updSubir();
+  } catch (_) { $("vinfo").textContent = ""; fail("errVoucher", "No pudimos leer el archivo. Prueba con otro."); }
+});
+function leerDataUrl(blob) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+}
+function comprimir(file) {
+  return new Promise(res => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const max = 2000, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+      const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      cv.toBlob(b => res(b), "image/jpeg", 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); res(null); };
+    img.src = url;
+  });
+}
+$("btnSubir").addEventListener("click", async () => {
+  clearErrors();
+  if (!S.file || !S.sel) return;
+  const b = $("btnSubir"); busy(b, true, "Subiendo…");
+  try {
+    await api("subirVoucher", Object.assign(auth(), { id: S.sel.id, tipo: S.file.tipo, base64: S.file.base64, nombre: S.file.nombre }));
+    busy(b, false); b.disabled = true;
+    S.file = null;
+    show("hist");
+    await loadHist(true);
+    okMsg("okHistMsg", `Voucher de ${S.sel.id} adjuntado. Tu supervisor lo enviará a administración.`);
+  } catch (e) { busy(b, false); updSubir(); fail("errVoucher", e.message); }
+});
+
+/* ---------- Visor de voucher (los tres perfiles) ---------- */
+let viewerUrl = null;
+async function verVoucher(id, b, quien) {
+  const errId = { ven: "errHist", sup: "errSup", adm: "errAdm" }[quien];
+  const cred = { ven: auth, sup: authSup, adm: authAdm }[quien]();
+  busy(b, true, "Abriendo…");
+  try {
+    const r = await api("verVoucher", Object.assign(cred, { id }));
+    const bin = atob(r.base64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (viewerUrl) URL.revokeObjectURL(viewerUrl);
+    viewerUrl = URL.createObjectURL(new Blob([bytes], { type: r.tipo }));
+    const body = $("viewerBody"); body.textContent = "";
+    $("viewerTitle").textContent = "Voucher " + id;
+    const esImg = r.tipo.startsWith("image/");
+    if (esImg) {
+      // Se usa data: (no blob:) porque algunas vistas previas y navegadores bloquean imágenes blob.
+      const img = el("img"); img.alt = "Voucher " + id; img.src = `data:${r.tipo};base64,${r.base64}`;
+      img.onerror = () => { img.replaceWith(el("p", null, "No se pudo mostrar la imagen aquí. Usa el botón para descargarla.")); };
+      body.append(img);
+    } else body.append(el("p", null, "El voucher es un PDF."));
+    const a = el("a", "btnlink", esImg ? "Descargar imagen" : "Abrir PDF");
+    a.href = viewerUrl; a.target = "_blank"; a.rel = "noopener";
+    if (esImg) a.download = r.nombre || ("voucher_" + id);
+    body.append(a);
+    $("viewer").hidden = false; $("viewerClose").focus();
+  } catch (e) { fail(errId, e.message); }
+  finally { busy(b, false); }
+}
+function closeViewer() { $("viewer").hidden = true; }
+$("viewerClose").addEventListener("click", closeViewer);
+$("viewer").addEventListener("click", e => { if (e.target === $("viewer")) closeViewer(); });
+
+/* ==========================================================
+ *  SUPERVISOR
+ * ========================================================== */
+$("btnSupLogin").addEventListener("click", async () => {
+  clearErrors();
+  const correo = $("supCorreo").value.trim().toLowerCase(), clave = $("supClave").value;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return fail("errSupLogin", "Escribe tu correo completo.");
+  if (!clave) return fail("errSupLogin", "Escribe tu clave.");
+  const b = $("btnSupLogin"); busy(b, true, "Verificando…");
+  try {
+    const r = await api("supIngresar", { correo, claveSup: clave });
+    S.sup = { correo: r.supervisor.correo, nombre: r.supervisor.nombre, clave };
+    $("supClave").value = "";
+    $("supName").textContent = S.sup.nombre;
+    $("supInfo").textContent = S.sup.correo;
+    S.supFiltro = "ATENDER"; S.supTexto = ""; $("supBuscar").value = "";
+    aplicarDeep("supBuscar", t => { S.supTexto = t; S.supFiltro = "TODOS"; });
+    show("sup"); loadSup();
+  } catch (e) { fail("errSupLogin", e.message); }
+  finally { busy(b, false); }
+});
+$("supSalir").addEventListener("click", () => { S.sup = null; S.supList = []; S.deepId = ""; show("login"); });
+$("supRefresh").addEventListener("click", () => loadSup());
+$("supBuscar").addEventListener("input", e => { S.supTexto = e.target.value.trim().toLowerCase(); renderSup(); });
+
+async function loadSup() {
+  $("supCargando").hidden = false; $("supList").textContent = "";
+  try { const r = await api("supListar", authSup()); S.supList = r.solicitudes || []; S.destinos = r.destinos || {}; renderSup(); }
+  catch (e) { fail("errSup", e.message); }
+  finally { $("supCargando").hidden = true; }
+}
+function renderSup() {
+  const L = S.supList, cuenta = e => L.filter(s => s.estado === e).length;
+  kpis("supKpis", [
+    [cuenta("PENDIENTE"), "Solicitudes por enviar"], [cuenta("VOUCHER ADJUNTADO"), "Vouchers por enviar"],
+    [cuenta("SOLICITUD ENVIADA"), "Esperando voucher"],
+    [soles(L.filter(s => ABIERTOS.includes(s.estado)).reduce((a, s) => a + s.monto, 0)), "Monto en proceso"]
+  ]);
+  const filtros = filtrosEstado([{ key: "ATENDER", label: "Por atender", test: s => s.estado === "PENDIENTE" || s.estado === "VOUCHER ADJUNTADO" }]);
+  chips("supChips", filtros, S.supFiltro, f => { S.supFiltro = f; renderSup(); }, L);
+  const f = filtros.find(x => x.key === S.supFiltro) || filtros[0];
+  const q = S.supTexto;
+  const lista = L.filter(s => f.test(s) && (!q || [s.cliente, s.vendedor, s.doc, s.id].some(x => String(x).toLowerCase().includes(q))));
+  const ul = $("supList"); ul.textContent = "";
+  const LIM = 100;
+  $("supMas").textContent = lista.length > LIM ? `Mostrando ${LIM} de ${lista.length}. Usa el buscador para encontrar otras.` : "";
+  if (!lista.length) { ul.append(el("li", "empty", L.length ? "No hay solicitudes con este filtro." : "Tu equipo todavía no registra solicitudes.")); return; }
+  lista.slice(0, LIM).forEach(s => {
+    const li = itemBase(s, true);
+    const act = el("div", "actions");
+    if (s.tieneVoucher) { const b = btn("Ver voucher", "ghost sm", () => verVoucher(s.id, b, "sup")); act.append(b); }
+    if (s.estado === "PENDIENTE" || s.estado === "VOUCHER ADJUNTADO") {
+      const paso = s.estado === "PENDIENTE" ? "solicitud" : "voucher";
+      const b = btn(paso === "solicitud" ? "Enviar solicitud" : "Enviar voucher", "sm", () => { b.hidden = true; abrirEnvio(li, s, paso, () => { b.hidden = false; }); });
+      act.prepend(b);
+    }
+    if (act.children.length) li.append(act);
+    ul.append(li);
+  });
+}
+
+/* ---------- Correo del supervisor (se abre su Outlook) ---------- */
+function destinosDe(canal) {
+  const k = Object.keys(S.destinos).find(x => x.toLowerCase() === String(canal).toLowerCase());
+  return k ? S.destinos[k] : { para: [], cc: [] };
+}
+function armarCorreo(s, paso) {
+  const d = destinosDe(s.canal);
+  // Formato basado en los correos que hoy envían los supervisores.
+  const link = FORM_URL + "?id=" + encodeURIComponent(s.id);
+  const h = new Date().getHours();
+  const saludo = h < 12 ? "Buenos días," : h < 19 ? "Buenas tardes," : "Buenas noches,";
+  const monto = Number(s.monto || 0).toFixed(2);
+  const datos = [
+    "CHOFER: " + s.conductor.toUpperCase(),
+    "PLACA: " + s.placa,
+    "NOMBRE DEL CLIENTE: " + s.cliente.toUpperCase(),
+    "RUC/DNI: " + s.doc + (s.validado === "No" ? " (no está en el maestro, revisar)" : ""),
+    "MONTO: " + monto,
+    "VENDEDOR: " + s.vendedor.toUpperCase(),
+    "CÓDIGO: " + s.id
+  ];
+  let asunto, intro, cierre;
+  if (paso === "solicitud") {
+    asunto = `Ampliación de pago ${s.id} · ${s.cliente} · S/ ${monto}`;
+    intro = "Por favor considerar el caso del cliente adjunto líneas abajo para que la unidad de transporte pueda hacer la liquidación respectiva ya que el cliente pagará con transferencia.";
+    cierre = "Ver la solicitud:\r\n" + link;
+  } else {
+    asunto = `Voucher de pago ${s.id} · ${s.cliente} · S/ ${monto}`;
+    intro = "El cliente adjunto líneas abajo ya realizó la transferencia. Por favor validar el pago con el voucher del enlace.";
+    cierre = "Ver el voucher y validar el pago (ingresar con su usuario de administración):\r\n" + link;
+  }
+  const cuerpo = `${saludo}\r\n\r\n${intro}\r\n\r\n${datos.join("\r\n")}\r\n\r\n${cierre}\r\n\r\nSaludos.\r\n${firma(S.sup.nombre)}`;
+  return { para: d.para, cc: d.cc, asunto, cuerpo };
+}
+/** "Karen Teves Calderón" → "Karen T." (como firman hoy los supervisores). */
+function firma(nombre) {
+  const p = String(nombre || "").trim().split(/\s+/);
+  return p.length > 1 ? `${p[0]} ${p[1].charAt(0).toUpperCase()}.` : (p[0] || "");
+}
+function mailtoUrl(m) {
+  const q = [];
+  if (m.cc.length) q.push("cc=" + m.cc.join(";"));
+  q.push("subject=" + encodeURIComponent(m.asunto), "body=" + encodeURIComponent(m.cuerpo));
+  return "mailto:" + m.para.join(";") + "?" + q.join("&");
+}
+function outlookWebUrl(m) {
+  const p = new URLSearchParams();
+  if (m.para.length) p.set("to", m.para.join(";"));
+  if (m.cc.length) p.set("cc", m.cc.join(";"));
+  p.set("subject", m.asunto); p.set("body", m.cuerpo);
+  return "https://outlook.office.com/mail/deeplink/compose?" + p.toString().replace(/\+/g, "%20");
+}
+function abrirEnvio(li, s, paso, alCancelar) {
+  const m = armarCorreo(s, paso);
+  const box = el("div", "sendbox");
+  box.append(el("p", "hint", "Se abrirá tu Outlook con el correo listo. Revísalo, presiona Enviar y luego confirma aquí."));
+  if (m.para.length) {
+    const dl = el("dl");
+    dl.append(el("dt", null, "Para"), el("dd", null, m.para.join("; ")));
+    if (m.cc.length) dl.append(el("dt", null, "CC"), el("dd", null, m.cc.join("; ")));
+    box.append(dl);
+  } else box.append(el("span", "flag", `El canal ${s.canal || "(sin canal)"} no tiene correos en la hoja CANALES. Escribe los destinatarios en Outlook.`));
+  const listo = btn("Ya envié el correo", "sm", async () => {
+    clearErrors(); busy(listo, true, "Guardando…");
+    try {
+      const r = await api("supMarcar", Object.assign(authSup(), { id: s.id, paso }));
+      okMsg("okSup", `${s.id} pasó a ${estadoTxt(r.estado).toUpperCase()}.`);
+      await loadSup();
+    } catch (e) { busy(listo, false); fail("errSup", e.message); }
+  });
+  listo.disabled = true;
+  const habilitar = () => { listo.disabled = false; };
+  const a1 = btn("Abrir en Outlook", "ghost sm", () => {
+    const a = document.createElement("a"); a.href = mailtoUrl(m); a.click(); habilitar();
+  });
+  const a2 = btn("Outlook web", "ghost sm", () => { window.open(outlookWebUrl(m), "_blank", "noopener"); habilitar(); });
+  const a3 = btn("Copiar texto", "ghost sm", async () => {
+    try { await navigator.clipboard.writeText(`Asunto: ${m.asunto}\r\n\r\n${m.cuerpo}`); a3.textContent = "Copiado"; habilitar(); }
+    catch (_) { fail("errSup", "No se pudo copiar. Usa uno de los botones de Outlook."); }
+  });
+  const fila1 = el("div", "actions"); fila1.append(a1, a2, a3);
+  const fila2 = el("div", "actions"); fila2.append(listo, btn("Cancelar", "ghost sm", () => { box.remove(); alCancelar(); }));
+  box.append(fila1, fila2);
+  li.append(box);
+}
+
+/* ==========================================================
+ *  ADMINISTRACIÓN
+ * ========================================================== */
+$("btnAdmLogin").addEventListener("click", async () => {
+  clearErrors();
+  const usuario = $("admUsuario").value.trim().toLowerCase(), clave = $("admClave").value;
+  if (!usuario) return fail("errAdmLogin", "Escribe tu usuario.");
+  if (!clave) return fail("errAdmLogin", "Escribe tu clave.");
+  const b = $("btnAdmLogin"); busy(b, true, "Verificando…");
+  try {
+    const r = await api("admIngresar", { usuario, claveAdm: clave });
+    S.adm = Object.assign({ clave }, r.admin);
+    $("admClave").value = "";
+    const aprueba = S.adm.rol === "APROBACION";
+    $("admRol").textContent = aprueba ? "Administración · aprobación" : "Administración · solo lectura";
+    $("admName").textContent = S.adm.nombre || S.adm.usuario;
+    $("admInfo").textContent = (S.adm.area ? S.adm.area + " · " : "") + (aprueba ? "Puedes validar pagos y cerrar solicitudes." : "Puedes ver solicitudes y vouchers.");
+    S.admFiltro = "VOUCHER ENVIADO"; S.admTexto = ""; $("admBuscar").value = "";
+    aplicarDeep("admBuscar", t => { S.admTexto = t; S.admFiltro = "TODOS"; });
+    show("adm"); loadAdm();
+  } catch (e) { fail("errAdmLogin", e.message); }
+  finally { busy(b, false); }
+});
+$("admSalir").addEventListener("click", () => { S.adm = null; S.admList = []; S.deepId = ""; show("login"); });
+$("admRefresh").addEventListener("click", () => loadAdm());
+$("admBuscar").addEventListener("input", e => { S.admTexto = e.target.value.trim().toLowerCase(); renderAdm(); });
+
+async function loadAdm() {
+  $("admCargando").hidden = false; $("admList").textContent = "";
+  try { const r = await api("admListar", authAdm()); S.admList = r.solicitudes || []; renderAdm(); }
+  catch (e) { fail("errAdm", e.message); }
+  finally { $("admCargando").hidden = true; }
+}
+function renderAdm() {
+  const L = S.admList, cuenta = e => L.filter(s => s.estado === e).length;
+  kpis("admKpis", [
+    [cuenta("VOUCHER ENVIADO"), "Pagos por validar"],
+    [soles(L.filter(s => s.estado === "VOUCHER ENVIADO").reduce((a, s) => a + s.monto, 0)), "Monto por validar"],
+    [cuenta("PAGADO"), "Pagadas por cerrar"],
+    [cuenta("PENDIENTE") + cuenta("SOLICITUD ENVIADA") + cuenta("VOUCHER ADJUNTADO"), "En curso (sin voucher enviado)"]
+  ]);
+  const filtros = filtrosEstado();
+  chips("admChips", filtros, S.admFiltro, f => { S.admFiltro = f; renderAdm(); }, L);
+  const f = filtros.find(x => x.key === S.admFiltro) || filtros[0];
+  const q = S.admTexto;
+  const lista = L.filter(s => f.test(s) && (!q || [s.cliente, s.vendedor, s.doc, s.id, s.supervisor].some(x => String(x).toLowerCase().includes(q))));
+  const ul = $("admList"); ul.textContent = "";
+  const LIM = 100;
+  $("admMas").textContent = lista.length > LIM ? `Mostrando ${LIM} de ${lista.length}. Usa el buscador para encontrar otras.` : "";
+  if (!lista.length) { ul.append(el("li", "empty", "No hay solicitudes con este filtro.")); return; }
+  const aprueba = S.adm.rol === "APROBACION";
+  lista.slice(0, LIM).forEach(s => {
+    const li = itemBase(s, true);
+    li.append(el("span", "item-meta", "Supervisor: " + s.supervisor + (s.validadoPor ? " · Validó: " + s.validadoPor : "")));
+    const act = el("div", "actions");
+    if (s.tieneVoucher) { const b = btn("Ver voucher", "ghost sm", () => verVoucher(s.id, b, "adm")); act.append(b); }
+    if (aprueba && s.estado === "VOUCHER ENVIADO") {
+      const b = btn("Validar pago", "sm", () => { b.hidden = true; filaPago(li, s, () => { b.hidden = false; }); });
+      act.prepend(b);
+    }
+    if (aprueba && s.estado === "PAGADO") {
+      const b = btn("Cerrar (cancelado)", "sm", () => { b.hidden = true; filaCierre(li, s, () => { b.hidden = false; }); });
+      act.prepend(b);
+    }
+    if (act.children.length) li.append(act);
+    ul.append(li);
+  });
+}
+function filaPago(li, s, alCancelar) {
+  const row = el("div", "payrow");
+  const imp = el("input"); imp.inputMode = "decimal"; imp.value = s.monto.toFixed(2); imp.setAttribute("aria-label", "Importe pagado");
+  const fec = el("input"); fec.type = "date"; fec.value = hoyISO(); fec.max = hoyISO(); fec.setAttribute("aria-label", "Fecha de pago");
+  const ok = btn("Confirmar pago", "sm", async () => {
+    clearErrors(); busy(ok, true, "Guardando…");
+    try {
+      await api("admPagado", Object.assign(authAdm(), { id: s.id, importe: imp.value.trim(), fechaPago: fec.value }));
+      okMsg("okAdm", `${s.id} validada como PAGADO.`);
+      await loadAdm();
+    } catch (e) { busy(ok, false); fail("errAdm", e.message); }
+  });
+  row.append(imp, fec, ok, btn("Volver", "ghost sm", () => { row.remove(); alCancelar(); }));
+  li.append(row); imp.focus();
+}
+function filaCierre(li, s, alCancelar) {
+  const row = el("div", "payrow");
+  row.append(el("span", "hint", "¿La deuda está saldada? La solicitud pasará a CANCELADO."));
+  const ok = btn("Sí, cerrar", "sm", async () => {
+    clearErrors(); busy(ok, true, "Guardando…");
+    try {
+      await api("admCerrar", Object.assign(authAdm(), { id: s.id }));
+      okMsg("okAdm", `${s.id} cerrada como CANCELADO.`);
+      await loadAdm();
+    } catch (e) { busy(ok, false); fail("errAdm", e.message); }
+  });
+  row.append(ok, btn("Volver", "ghost sm", () => { row.remove(); alCancelar(); }));
+  li.append(row);
+}
+
+/* ==========================================================
+ *  MODO DE PRUEBA (solo cuando API_URL está vacía)
+ * ========================================================== */
+const DEMO_DB = {
+  vendedores: {
+    "11111111": { nombre: "Vendedor Demo Horizontal", supervisor: "Karen Teves", canal: "Horizontal", clave: "1234" },
+    "22222222": { nombre: "Vendedor Demo Mercados", supervisor: "Ivan Gamarra", canal: "Mercados", clave: "1234" },
+    "33333333": { nombre: "Vendedor Demo Norte", supervisor: "Rosa Cordero", canal: "Horizontal", clave: "1234" },
+    "44444444": { nombre: "Vendedor Demo Norte 2", supervisor: "Gianfranco Duarte", canal: "Horizontal", clave: "1234" }
+  },
+  supervisores: {
+    "karen@ejemplo.com": { nombre: "Karen Teves", clave: "1234" },
+    "ivan@ejemplo.com": { nombre: "Ivan Gamarra", clave: "1234" },
+    "rosa@ejemplo.com": { nombre: "Rosa Cordero", clave: "1234" },
+    "gianfranco@ejemplo.com": { nombre: "Gianfranco Duarte", clave: "1234" }
+  },
+  admins: {
+    lectura: { nombre: "Usuario de lectura", rol: "LECTURA", area: "Logística", clave: "lectura" },
+    aprobacion: { nombre: "Usuario de aprobación", rol: "APROBACION", area: "Tesorería", clave: "aprobacion" }
+  },
+  destinos: {
+    Horizontal: { para: ["logistica.horizontal@ejemplo.com", "tesoreria@ejemplo.com"], cc: ["creditos@ejemplo.com"] },
+    Mercados: { para: ["logistica.mercados@ejemplo.com", "tesoreria@ejemplo.com"], cc: ["creditos@ejemplo.com"] }
+  },
+  clientes: { "20615147479": "MERCADOS TRADICIONALES S.A.C.", "10456789012": "BODEGA EL SOL E.I.R.L.", "20551795650": "G & G ALIMENTARIAS S.A.C." },
+  conductores: [{ nombre: "Juan Martin Bravo", placa: "BXK-793" }, { nombre: "Marco Aliaga", placa: "CFR-831" }, { nombre: "Conductor Demo", placa: "ABC-123" }],
+  solicitudes: [], vouchers: {}, seq: 0, tokens: {}
+};
+function demoApi(accion, d) {
+  return new Promise((resolve, reject) => setTimeout(() => {
+    try { resolve(JSON.parse(JSON.stringify(Object.assign({ ok: true }, demoRun(accion, d))))); } catch (e) { reject(e); }
+  }, 300));
+}
+function demoRun(accion, d) {
+  const db = DEMO_DB;
+  const hoy = new Date(), pad = n => String(n).padStart(2, "0");
+  const fecha = `${pad(hoy.getDate())}/${pad(hoy.getMonth() + 1)}/${hoy.getFullYear()}`;
+  const ahora = `${fecha} ${pad(hoy.getHours())}:${pad(hoy.getMinutes())}`;
+  const norm = t => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  const vend = () => { const v = db.vendedores[d.dni]; if (!v || v.clave !== d.clave) throw new Error("DNI o clave incorrectos."); return Object.assign({ dni: d.dni }, v); };
+  const sup = () => { const s = db.supervisores[d.correo]; if (!s || s.clave !== d.claveSup) throw new Error("Correo o clave incorrectos."); return Object.assign({ correo: d.correo }, s); };
+  const adm = () => { const a = db.admins[d.usuario]; if (!a || a.clave !== d.claveAdm) throw new Error("Usuario o clave incorrectos."); return Object.assign({ usuario: d.usuario }, a); };
+  const deSup = (s, sp) => norm(s.supervisor) === norm(sp.nombre);
+  const find = id => db.solicitudes.find(s => s.id === id);
+  const base = { fechaEnvioSol: "", fechaAdjunto: "", fechaEnvioVoucher: "", tieneVoucher: false, importe: null, fechaPago: "", validadoPor: "", fechaCierre: "", obs: "" };
+  if (!db.seeded) {
+    db.seeded = true;
+    const karen = { dni: "11111111", vendedor: "Vendedor Demo Horizontal", supervisor: "Karen Teves", canal: "Horizontal" };
+    const ivan = { dni: "22222222", vendedor: "Vendedor Demo Mercados", supervisor: "Ivan Gamarra", canal: "Mercados" };
+    const s = (o) => Object.assign({}, base, o);
+    db.solicitudes.push(
+      s(Object.assign({}, karen, { id: "AMP-20261120-0001", fecha: "20/11/2026", hora: "10:15", doc: "20551795650", cliente: "G & G ALIMENTARIAS S.A.C.", validado: "Sí", conductor: "Juan Martin Bravo", placa: "BXK-793", monto: 640, estado: "CANCELADO", fechaEnvioSol: "20/11/2026 10:40", fechaAdjunto: "20/11/2026 16:05", fechaEnvioVoucher: "20/11/2026 16:30", tieneVoucher: true, importe: 640, fechaPago: "20/11/2026", validadoPor: "aprobacion", fechaCierre: "21/11/2026 09:00" })),
+      s(Object.assign({}, ivan, { id: "AMP-20261124-0002", fecha: "24/11/2026", hora: "11:20", doc: "10456789012", cliente: "BODEGA EL SOL E.I.R.L.", validado: "Sí", conductor: "Marco Aliaga", placa: "CFR-831", monto: 1150.3, estado: "VOUCHER ENVIADO", fechaEnvioSol: "24/11/2026 11:45", fechaAdjunto: "24/11/2026 18:10", fechaEnvioVoucher: "24/11/2026 18:30", tieneVoucher: true })),
+      s(Object.assign({}, karen, { id: "AMP-20261125-0003", fecha: "25/11/2026", hora: "09:05", doc: "20615147479", cliente: "MERCADOS TRADICIONALES S.A.C.", validado: "Sí", conductor: "Juan Martin Bravo", placa: "BXK-793", monto: 1009.04, estado: "VOUCHER ADJUNTADO", fechaEnvioSol: "25/11/2026 09:30", fechaAdjunto: "25/11/2026 15:40", tieneVoucher: true })),
+      s(Object.assign({}, karen, { id: "AMP-20261125-0004", fecha: "25/11/2026", hora: "12:10", doc: "20601234567", cliente: "DISTRIBUIDORA NORTE S.R.L.", validado: "No", conductor: "Conductor Demo", placa: "ABC-123", monto: 1520, estado: "SOLICITUD ENVIADA", fechaEnvioSol: "25/11/2026 12:30" })),
+      s(Object.assign({}, ivan, { id: "AMP-20261126-0005", fecha: "26/11/2026", hora: "08:00", doc: "10456789012", cliente: "BODEGA EL SOL E.I.R.L.", validado: "Sí", conductor: "Marco Aliaga", placa: "CFR-831", monto: 245.4, estado: "PENDIENTE" }))
+    );
+    const img = { tipo: "image/png", nombre: "voucher.png", base64: "iVBORw0KGgoAAAANSUhEUgAAAZAAAAJYCAIAAADDjiffAAAHvUlEQVR4Xu3UQQ0AIBDAMMC/znsjgSBjSatgr+25swAKTiES4DMsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CAjAdgnAds/m1UIAAAAABJRU5ErkJggg==" };
+    ["AMP-20261120-0001", "AMP-20261124-0002", "AMP-20261125-0003"].forEach(id => { db.vouchers[id] = img; });
+  }
+  switch (accion) {
+    case "ingresar": { const v = vend(); return { vendedor: { dni: v.dni, nombre: v.nombre, supervisor: v.supervisor, canal: v.canal }, conductores: db.conductores }; }
+    case "cliente": { vend(); const r = db.clientes[d.doc]; return { encontrado: !!r, razon: r || "" }; }
+    case "registrar": {
+      const v = vend();
+      if (d.token && db.tokens[d.token]) return { id: db.tokens[d.token], repetido: true };
+      db.seq++;
+      const id = `AMP-${hoy.getFullYear()}${pad(hoy.getMonth() + 1)}${pad(hoy.getDate())}-${String(db.seq).padStart(4, "0")}`;
+      db.solicitudes.push(Object.assign({}, base, { id, fecha, hora: `${pad(hoy.getHours())}:${pad(hoy.getMinutes())}`, dni: v.dni, vendedor: v.nombre, supervisor: v.supervisor, canal: v.canal, doc: d.doc, cliente: db.clientes[d.doc] || d.razonManual, validado: db.clientes[d.doc] ? "Sí" : "No", conductor: d.conductor, placa: d.placa, monto: Number(d.monto), estado: "PENDIENTE" }));
+      if (d.token) db.tokens[d.token] = id;
+      return { id };
+    }
+    case "historial": { const v = vend(); return { solicitudes: db.solicitudes.filter(s => s.dni === v.dni).slice().reverse() }; }
+    case "subirVoucher": {
+      const v = vend(); const s = find(d.id);
+      if (!s || s.dni !== v.dni) throw new Error("Esta solicitud no es tuya.");
+      if (s.estado === "PENDIENTE") throw new Error("Tu supervisor todavía no envía esta solicitud. Podrás subir el voucher cuando la envíe.");
+      if (s.estado !== "SOLICITUD ENVIADA" && s.estado !== "VOUCHER ADJUNTADO") throw new Error(`Esta solicitud está ${s.estado}; ya no se puede cambiar el voucher.`);
+      db.vouchers[s.id] = { tipo: d.tipo, base64: d.base64, nombre: d.nombre };
+      Object.assign(s, { estado: "VOUCHER ADJUNTADO", fechaAdjunto: ahora, tieneVoucher: true });
+      return { estado: s.estado };
+    }
+    case "verVoucher": {
+      const s = find(d.id); if (!s) throw new Error("No encontramos la solicitud.");
+      if (d.usuario) adm();
+      else if (d.correo) { if (!deSup(s, sup())) throw new Error("Esta solicitud no es de tu equipo."); }
+      else { const v = vend(); if (s.dni !== v.dni) throw new Error("Esta solicitud no es tuya."); }
+      const f = db.vouchers[s.id]; if (!f) throw new Error("Esta solicitud todavía no tiene voucher.");
+      return { nombre: f.nombre, tipo: f.tipo, base64: f.base64 };
+    }
+    case "supIngresar": { const s = sup(); return { supervisor: { correo: s.correo, nombre: s.nombre } }; }
+    case "supListar": { const sp = sup(); return { solicitudes: db.solicitudes.filter(s => deSup(s, sp)).slice().reverse(), destinos: db.destinos }; }
+    case "supMarcar": {
+      const sp = sup(); const s = find(d.id);
+      if (!s || !deSup(s, sp)) throw new Error("Esta solicitud no es de tu equipo.");
+      const r = { solicitud: ["PENDIENTE", "SOLICITUD ENVIADA", "fechaEnvioSol"], voucher: ["VOUCHER ADJUNTADO", "VOUCHER ENVIADO", "fechaEnvioVoucher"] }[d.paso];
+      if (!r) throw new Error("Paso no reconocido.");
+      if (s.estado !== r[0]) throw new Error(`La solicitud está ${s.estado}. Actualiza la lista.`);
+      s.estado = r[1]; s[r[2]] = ahora; return { estado: s.estado };
+    }
+    case "admIngresar": { const a = adm(); return { admin: { usuario: a.usuario, nombre: a.nombre, rol: a.rol, area: a.area } }; }
+    case "admListar": adm(); return { solicitudes: db.solicitudes.slice().reverse() };
+    case "admPagado": {
+      const a = adm(); if (a.rol !== "APROBACION") throw new Error("Tu usuario es de solo lectura.");
+      const s = find(d.id); if (!s) throw new Error("No encontramos la solicitud.");
+      if (s.estado !== "VOUCHER ENVIADO") throw new Error(`Solo se valida una solicitud en VOUCHER ENVIADO. Esta está ${s.estado}.`);
+      const imp = Number(String(d.importe).replace(",", "."));
+      if (!(imp > 0)) throw new Error("Ingresa el importe pagado.");
+      const [y, m, dd] = String(d.fechaPago || "").split("-");
+      Object.assign(s, { estado: "PAGADO", importe: imp, fechaPago: y ? `${dd}/${m}/${y}` : fecha, validadoPor: a.usuario });
+      return { estado: s.estado };
+    }
+    case "admCerrar": {
+      const a = adm(); if (a.rol !== "APROBACION") throw new Error("Tu usuario es de solo lectura.");
+      const s = find(d.id); if (!s) throw new Error("No encontramos la solicitud.");
+      if (s.estado !== "PAGADO") throw new Error(`Solo se cierra una solicitud PAGADA. Esta está ${s.estado}.`);
+      Object.assign(s, { estado: "CANCELADO", fechaCierre: ahora }); return { estado: s.estado };
+    }
+  }
+  throw new Error("Acción no reconocida.");
+}
+
+/* ---------- Inicio: si el enlace del correo trae ?id=AMP-..., abre el acceso de administración ---------- */
+$("demoNotice").hidden = !DEMO;
+(function inicio() {
+  const id = (new URLSearchParams(location.search).get("id") || "").trim().toUpperCase();
+  if (/^AMP-\d{8}-\d{4}$/.test(id)) {
+    S.deepId = id;
+    document.querySelectorAll(".deepNote").forEach(p => { p.textContent = `Te enviaron la solicitud ${id}. Ingresa para verla.`; p.hidden = false; });
+    show("admLogin");
+  } else show("login");
+})();
+</script>
+</body>
+</html>

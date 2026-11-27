@@ -1,0 +1,204 @@
+<div class="top">
+  <div class="logo-chip"><img src="__LOGO__" alt="La Calera 1970"></div>
+  <div><h1>Gestión de Ventas</h1><div class="sub">La Calera · Canal Tradicional</div></div>
+  <div class="der"><span class="demo">DEMO</span><button class="tema" id="btnTema" onclick="cambiarTema()">☀ CLARO</button>
+    <div class="firma">Desarrollado por: <b>Carlos Burga Vasquez</b><br><span class="sc">Analista GPS · La Calera</span></div></div>
+</div>
+<div class="barra hidden" id="barra"><span id="barraTxt"></span><span class="sp"><span class="atajos" id="atajos"></span><button class="gris" id="barraSalir">Salir</button></span></div>
+
+<main id="main">
+<!-- ================= INICIO ================= -->
+<section class="view" data-view="home">
+  <div class="card">
+    <h2>¿Quién ingresa?</h2>
+    <div class="tiles">
+      <button class="tile" data-go="login"><i>🧑‍💼</i><b>Vendedor</b><span>Cartera, pagos y cambios mano a mano</span></button>
+      <button class="tile t2" data-go="supLogin"><i>📋</i><b>Supervisor</b><span>Enviar por correo las ampliaciones de pago de tu equipo</span></button>
+      <button class="tile t3" data-go="admLogin"><i>🏢</i><b>Oficina</b><span>Excel desde WhatsApp, validación de pagos y control de maestros</span></button>
+    </div>
+    <p class="note"><b>Demo con datos ficticios.</b> Vendedor: DNI <b>11111111</b> o <b>22222222</b>, clave <b>1234</b>. Supervisor: <b>karen@ejemplo.com</b>, clave <b>1234</b>. Oficina: <b>aprobacion</b> / <b>aprobacion</b> (o <b>lectura</b> / <b>lectura</b>).</p>
+  </div>
+</section>
+
+<!-- ================= LOGIN VENDEDOR ================= -->
+<section class="view" data-view="login" hidden>
+  <div class="card">
+    <h2>Ingreso del vendedor</h2>
+    <label for="dni">DNI <input id="dni" inputmode="numeric" autocomplete="username" maxlength="8" placeholder="8 números"></label>
+    <label for="clave">Clave <input id="clave" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" placeholder="Tu clave">
+      <span class="hint">Si no tienes clave, pídesela a tu supervisor.</span></label>
+    <div class="err" id="errLogin"></div>
+    <div class="actions"><button class="ghost" data-go="home">Atrás</button><button id="btnLogin" data-primary>Ingresar</button></div>
+    <p class="note">Demo: <a href="#" onclick="demoVend('11111111');return false">11111111</a> (Horizontal, SAP 215) · <a href="#" onclick="demoVend('22222222');return false">22222222</a> (Mercados, SAP 2595) · clave 1234. Cualquier otro DNI con clave 1234 también entra.</p>
+  </div>
+</section>
+
+<!-- ================= MENÚ VENDEDOR ================= -->
+<section class="view" data-view="vmenu" hidden>
+  <div class="welcome"><span class="badge">Vendedor (SAP) <span id="mSap"></span></span><strong id="mName"></strong><p class="muted" id="mInfo"></p></div>
+  <div class="tiles">
+    <button class="tile" onclick="abrirCartera()"><i>📍</i><b>Gestión de Cartera</b><span>Coordenadas, asignación, corrección de datos y bajas · por WhatsApp</span></button>
+    <button class="tile t4" data-go="menu"><i>💳</i><b>Gestión de Pagos</b><span>Ampliación de pago y vouchers · tu supervisor la envía por correo</span></button>
+    <button class="tile t3" onclick="abrirMam()"><i>🥚</i><b>Mano a Mano</b><span>Cambio de producto roto o en mal estado · por WhatsApp</span></button>
+  </div>
+</section>
+
+<!-- ================= GESTIÓN DE CARTERA ================= -->
+<section class="view" data-view="cartera" hidden>
+  <div class="card">
+    <h2>Gestión de Cartera</h2>
+    <div class="tabs" id="carTabs">
+      <button data-t="ACTUALIZACIÓN DE COORDENADAS" class="on">Act. de coordenadas</button>
+      <button data-t="ASIGNACIÓN A MI CARTERA">Asignación</button>
+      <button data-t="BAJA" class="baja">Baja</button>
+    </div>
+    <p class="hint" id="cAyuda"></p>
+
+    <div id="cClienteMio" class="stack">
+      <label><span class="lt">Cliente <span class="req">*</span></span><input id="cBusca" placeholder="Escribe parte del nombre o del código" autocomplete="off"></label>
+      <div id="cSug" class="sug hidden"></div>
+      <div id="cSel"></div>
+    </div>
+    <div id="cClienteOtro" class="stack hidden">
+      <label><span class="lt">Código del cliente, DNI o RUC <span class="req">*</span></span><input id="cIdOtro" inputmode="numeric" placeholder="Código (7), DNI (8) o RUC (11)"></label>
+      <label><span class="lt">Nombre del cliente <span class="req">*</span></span><input id="cNomOtro" placeholder="Como aparece en su documento"></label>
+    </div>
+
+    <div id="cBloqueUbic" class="stack">
+      <label><span class="lt">Nueva ubicación <span class="req" id="cUbReq">*</span></span>
+        <input id="cUbic" placeholder="-11.97810, -77.04704  o enlace de Google Maps"></label>
+      <div class="btnrow"><button class="sec sm" type="button" onclick="usarGPS()">📍 Usar mi ubicación actual</button><span class="hint" style="align-self:center">o toca el mapa</span></div>
+      <p id="cUbInfo" class="hint"></p>
+      <div id="map"></div>
+      <p class="hint">⚪ Punto actual en el maestro · 🔵 Punto nuevo</p>
+    </div>
+
+    <div id="cBloqueDatos" class="stack">
+      <div class="grid2">
+        <label>Dirección nueva<input id="cDir" placeholder="Solo si cambió"></label>
+        <label>Referencia<input id="cRef" placeholder="Ej: frente al mercado"></label>
+      </div>
+      <label>Teléfono nuevo<input id="cTel" inputmode="numeric" maxlength="9" placeholder="Solo si cambió (9 dígitos)"></label>
+    </div>
+
+    <div id="cBloqueBaja" class="stack hidden">
+      <label><span class="lt">Motivo de baja <span class="req">*</span></span>
+        <select id="bMot"><option value="">— Elegir —</option><option>CIERRE DEFINITIVO</option><option>CAMBIO DE GIRO</option><option>DOBLE CÓDIGO</option><option>CAMBIO RAZÓN SOCIAL</option><option>CAMBIO DE DISTRITO</option><option>MOROSO</option><option>OTRO</option></select></label>
+      <label id="bDobleWrap" class="hidden"><span class="lt">Código que se queda <span class="req">*</span></span><input id="bDoble" inputmode="numeric" placeholder="Código del cliente que sigue activo"></label>
+      <label><span class="lt">Observación <span class="req hidden" id="cObsReq">*</span></span><textarea id="cObs" placeholder="Obligatoria si el motivo es OTRO"></textarea></label>
+    </div>
+    <div class="err" id="errCar"></div>
+    <div class="actions"><button class="ghost" data-go="vmenu">Atrás</button><button id="btnCar" data-primary>Generar mensaje</button></div>
+  </div>
+</section>
+
+<!-- ================= MANO A MANO ================= -->
+<section class="view" data-view="mam" hidden>
+  <div class="card">
+    <h2>Cambio Mano a Mano</h2>
+    <label><span class="lt">Cliente <span class="req">*</span></span><input id="mBusca" placeholder="Escribe parte del nombre o del código" autocomplete="off"></label>
+    <div id="mSug" class="sug hidden"></div>
+    <div id="mSel"></div>
+    <h3>Producto</h3>
+    <div class="grid3">
+      <label><span class="lt">Producto 1 <span class="req">*</span></span><select id="mP1"></select></label>
+      <label><span class="lt">Cantidad <span class="req">*</span></span><input id="mQ1" inputmode="numeric" placeholder="0"></label>
+      <label>Presentación<select id="mU1"></select></label>
+    </div>
+    <p class="total" id="mT1"></p>
+    <label class="check"><input type="checkbox" id="mOtro"> Agregar un segundo producto</label>
+    <div id="mBloque2" class="hidden stack">
+      <div class="grid3">
+        <label>Producto 2<select id="mP2"></select></label>
+        <label>Cantidad<input id="mQ2" inputmode="numeric" placeholder="0"></label>
+        <label>Presentación<select id="mU2"></select></label>
+      </div>
+      <p class="total" id="mT2"></p>
+    </div>
+    <h3>Detalle del cambio</h3>
+    <div class="grid2">
+      <label><span class="lt">Motivo <span class="req">*</span></span><select id="mMot"><option value="">— Elegir —</option><option>HUEVO ROTO</option><option>HUEVO RAJADO</option><option>HUEVO SUCIO</option><option>MAL ESTADO / OLOR</option><option>CÁSCARA DÉBIL</option><option>OTRO</option></select></label>
+      <label><span class="lt">Fecha que llegó <span class="req">*</span></span><input id="mFec" type="date"></label>
+    </div>
+    <label id="mMotOtroWrap" class="hidden"><span class="lt">¿Cuál? <span class="req">*</span></span><input id="mMotOtro"></label>
+    <div class="grid2">
+      <label>Teléfono 2<input id="mTel" inputmode="numeric" maxlength="9" placeholder="Si el cliente tiene otro número"></label>
+      <label>Dirección 2<input id="mDir" placeholder="Si la dirección cambió"></label>
+    </div>
+    <label><span class="lt">Volumen de compra <span class="req">*</span></span><input id="mVol" placeholder="Ej: 3 JABAS"></label>
+    <label>Observación<textarea id="mObs"></textarea></label>
+    <div class="err" id="errMam"></div>
+    <div class="actions"><button class="ghost" data-go="vmenu">Atrás</button><button id="btnMam" data-primary>Generar mensaje</button></div>
+  </div>
+</section>
+
+<!-- ================= MENSAJE WHATSAPP ================= -->
+<section class="view" data-view="wmsg" hidden>
+  <div class="card">
+    <span class="pill pok" style="align-self:flex-start">Mensaje listo</span>
+    <pre class="msg" id="wTxt"></pre>
+    <p class="hint" id="wGrupo"></p>
+    <div class="actions"><a id="wLink" target="_blank" rel="noopener" style="flex:1 1 140px;display:flex"><button class="wa" style="flex:1">Enviar por WhatsApp</button></a><button class="sec" id="wCopiar">Copiar</button></div>
+    <div class="okline" id="wOk"></div>
+    <div class="actions"><button class="ghost" id="wOtra">Registrar otra</button><button class="ghost" data-go="vmenu">Volver al menú</button></div>
+  </div>
+</section>
+__AMPLIACION__
+<!-- ================= MENÚ OFICINA ================= -->
+<section class="view" data-view="ofi" hidden>
+  <div class="welcome"><span class="badge" id="oRol"></span><strong id="oName"></strong><p class="muted" id="oInfo"></p></div>
+  <div class="tiles">
+    <button class="tile" onclick="abrirOfi('car')"><i>📍</i><b>Cartera</b><span>Cargar el chat y descargar los Excel de correcciones y de bajas</span></button>
+    <button class="tile t4" onclick="show('adm');loadAdm()"><i>💳</i><b>Pagos</b><span>Ampliaciones de pago: vouchers, validar y cerrar</span></button>
+    <button class="tile t3" onclick="abrirOfi('mam')"><i>🥚</i><b>Mano a Mano</b><span>Cargar el chat y descargar el Excel consolidado</span></button>
+    <button class="tile t2" id="tileMae" onclick="abrirMaestros()"><i>🗂️</i><b>Control de maestros</b><span>Padrón, clientes, supervisores, conductores y destinatarios</span></button>
+  </div>
+</section>
+
+<!-- ================= OFICINA: CHAT → EXCEL ================= -->
+<section class="view" data-view="ofichat" hidden>
+  <div class="card">
+    <h2 id="ocTit"></h2>
+    <div class="drop">
+      <b>Chat exportado de WhatsApp</b><span class="hint">.zip o .txt, uno o varios grupos. Los mensajes repetidos por reexportar no se duplican.</span>
+      <input type="file" id="ocChat" accept=".zip,.txt" multiple>
+      <span class="hint" id="ocInfo">Sin archivos. <a href="#" onclick="ejemploChat();return false">Usar chat de ejemplo</a></span>
+    </div>
+    <div class="grid2">
+      <label>Desde<input type="date" id="ocDesde"></label>
+      <label>Hasta<input type="date" id="ocHasta"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="ocSoloNuevos" checked> Solo mensajes nuevos (omite lo ya procesado en este equipo)</label>
+    <p class="hint" id="ocHist"></p>
+    <div class="actions"><button class="ghost" data-go="ofi">Atrás</button><button id="ocProc" disabled>Procesar</button></div>
+    <div class="err" id="ocAviso"></div>
+  </div>
+  <div id="ocRes" class="hidden view">
+    <div class="kpis" id="ocKpis"></div>
+    <div class="chips" id="ocTabs"></div>
+    <div class="card">
+      <div class="btnrow" id="ocBtns"></div>
+      <p class="hint" id="ocNota"></p>
+      <div class="tblwrap"><table id="ocTbl"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CONTROL DE MAESTROS ================= -->
+<section class="view" data-view="maestros" hidden>
+  <div class="card">
+    <h2>Control de maestros</h2>
+    <p class="hint">Un solo lugar para actualizar lo que usan los tres procesos. Sube el Excel, revisa la vista previa y guarda. Se busca la hoja y las columnas por nombre.</p>
+    <div class="stack" id="maeLista"></div>
+    <div class="actions"><button class="ghost" data-go="ofi">Atrás</button></div>
+  </div>
+  <div class="card hidden" id="maePrev">
+    <h3 id="mpTit"></h3>
+    <p class="hint" id="mpInfo"></p>
+    <div class="tblwrap"><table id="mpTbl"></table></div>
+    <div class="okline" id="mpOk"></div>
+    <div class="actions"><button class="ghost" onclick="$('maePrev').classList.add('hidden')">Cerrar</button><button id="mpGuardar">Guardar maestro</button></div>
+  </div>
+</section>
+</main>
+<footer>Desarrollado por: Carlos Burga Vasquez · Analista GPS – Canal Tradicional · La Calera</footer>
