@@ -1,6 +1,14 @@
 # Guía · Gestión de Ventas
 
-Versión DEMO del 27/11/2026.
+Versión del 27/11/2026: Cartera y Mano a Mano con padrón real; Pagos en demo.
+
+## 0. Padrón en línea (compartido con Cambio Mano a Mano)
+
+- El padrón vive cifrado en el Apps Script **Mano a Mano Padrón** (cuenta cburga.lacalera). El portal lo descarga al abrir.
+- **Vendedor:** entra con su DNI; abre solo su paquete (SAP y sus clientes con código y nombre). La clave solo se pide para Pagos.
+- **Oficina:** para cruzar los chats con datos reales, abre el padrón completo con la **contraseña maestra** (la misma de Mano a Mano). Sin ella, se usa el padrón DEMO.
+- **Control de maestros › Padrón de vendedores y clientes:** se cargan los maestros de clientes (Lima, provincias…) y el BUSCADOR_RH; se cifra en la PC y se guarda en línea con la contraseña maestra. Mismas reglas que Mano a Mano: sin BAJA/INACTIVO/ANULADO/CERRADO/ELIMINADO, gana el maestro más reciente, no guarda si quedan menos de 50 clientes con vendedor. **Actualiza también la página de Mano a Mano.**
+- Archivos fuente en Drive (ASISTENCIA FF.VV): `BUSCADOR_RH.xlsx`, `PERIODO POLIGONOS.xlsx`, `MAESTROS/HORIZONTAL/dd.mm MH(2026).xlsx`, `CLAVES_JEFATURAS.xlsx`, `MAESTRO DE PROGRAMACIÓN DE REPARTO.xlsx`.
 
 ## 1. Inicio y perfiles
 
@@ -55,7 +63,9 @@ Es la Ampliación de pago v2 sin cambios de lógica: PENDIENTE → SOLICITUD ENV
 
 Cliente, producto 1 (y opcional producto 2) con cantidad y presentación (unidades, jabas x180, media jaba x90, paquetes), total de huevos, motivo, fecha que llegó, teléfono 2, dirección 2, volumen de compra y observación. Se envía al grupo **CAMBIO MANO A MANO - LA CALERA** y luego las fotos.
 
-> Los productos de la demo son ilustrativos (solo PRTER-00034 es real). Falta la lista oficial.
+Productos (lista oficial PRODUCTOS_MANO_A_MANO.xlsx): 13 productos con KARDEX. Presentaciones: productos x180 → jabas x180, media jaba x90 o unidades; paquetes → paquetes xN o unidades.
+
+En Oficina se usa el **lector original de Cambio Mano a Mano** (mismas alertas y el mismo Excel, con KARDEX = código del producto).
 
 ## 5. Oficina
 
@@ -91,7 +101,7 @@ Lectura del chat:
 
 ### 5.2 Mano a Mano: chat → Excel
 
-`CAMBIO_MANO_A_MANO_dd.mm.aa.xlsx` con hojas CAMBIO MANO A MANO, DETALLE y RESUMEN. Alertas: cliente no encontrado, SAP ≠ maestro, producto no reconocido, cantidad no leída, menos de 50 unidades, reenvío.
+`CAMBIO_MANO_A_MANO_dd.mm.aa.xlsx` igual al de la página original: hojas CAMBIO MANO A MANO, DETALLE y RESUMEN. Alertas: cliente no encontrado, producto no reconocido, cantidad no leída, vendedor no está en DIARIO, SAP ≠ maestro, cliente BAJA/INACTIVO, sin coordenadas, cruce por nombre, menos de 50 unidades, reenvío.
 
 ### 5.3 Pagos
 
@@ -105,7 +115,7 @@ Bandeja de la Ampliación de pago: ver vouchers; con *aprobación*, validar el p
 | Clientes | Maestro de clientes / PERIODO POLIGONOS | Cartera, Mano a Mano y RUC/DNI en Pagos (sin BAJA, INACTIVO, ANULADO, CERRADO, ELIMINADO) |
 | Supervisores y claves | CLAVES_JEFATURAS · ACCESO TOTAL | Ingreso del supervisor |
 | Conductores y placas | Programación de reparto · PROPIOS | Pagos |
-| Destinatarios por canal | Hoja CANALES | Correo del supervisor |
+| Destinatarios por canal y oficina | Hoja CANALES del servicio (Horizontal/Mercados × Oficina Lima/Norte) | Correo del supervisor |
 | Productos Mano a Mano | Lista de productos | Mano a Mano |
 
 Se sube el Excel, la página encuentra la hoja y las columnas por nombre y muestra una vista previa (las claves se ocultan). En la demo **no se guarda**.
@@ -115,5 +125,5 @@ Se sube el Excel, la página encuentra la hoja y las columnas por nombre y muest
 - **Enlaces cortos antiguos** (`maps.app.goo.gl`): la página no puede abrirlos; quedan como `NO RESUELTO`. Opciones: resolverlos con el Apps Script o desde Chrome.
 - **Historial** por navegador: para compartirlo entre varias PC hay que guardarlo en el Sheet del servicio.
 - Conectar el ingreso y los maestros al servicio real (padrón cifrado + Apps Script/Sheet de Pagos).
-- Lista oficial de productos Mano a Mano y significado de la columna KARDEX.
+- Pagos: agregar la columna Oficina en VENDEDORES y CANALES del servicio de Ampliación (los destinatarios cambian por Oficina Lima / Norte) y cargar sus maestros. Los correos reales **no** van en esta página pública.
 - Altas: hoy llegan escritas a mano; se puede agregar una pestaña "Alta / Prospecto" si se decide.
